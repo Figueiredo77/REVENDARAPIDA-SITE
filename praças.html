@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Praças | Revenda Rápida</title>
+    <link rel="stylesheet" href="praças.css">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div id="loadingOverlay">
+        <div class="spinner"></div>
+        <p class="loading-text">Processando...</p>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <div id="editModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Editar Datas</h3>
+                <button class="modal-close" id="closeEditModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editForm">
+                    <input type="hidden" id="editPraçaId">
+                    <div class="form-group">
+                        <label>Data Início</label>
+                        <input type="date" id="editDataInicio" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Previsão Acerto</label>
+                        <input type="date" id="editDataAcerto" required>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-white" id="cancelEditBtn">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="layout-container">
+<header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Gerenciar Praças</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Inicio</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="vendedores.html">Vendedores</a></li>
+            </ul>
+        </nav>
+    </header>
+
+        <main class="content-area">
+            <div class="page-title-section">
+                <div>
+                    <h1>Gerenciar Praças</h1>
+                    <p class="subtitle">Controle de rotas, datas e vendedores.</p>
+                </div>
+                <div class="header-buttons">
+                    <button id="refreshBtn" class="btn btn-white"><i class="fas fa-sync-alt"></i> Atualizar</button>
+                </div>
+            </div>
+
+            <section class="creation-panel">
+                <div class="card card-large">
+                    <div class="card-header">
+                        <h3><i class="fas fa-plus-circle text-accent"></i> Nova Praça</h3>
+                    </div>
+                    <div class="card-body">
+                        <form id="addPraçaForm" class="clean-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Vendedor Responsável</label>
+                                    <div class="input-wrapper">
+                                        <i class="fas fa-user"></i>
+                                        <select id="vendedorSelect" required>
+                                            <option value="" disabled selected>Carregando vendedores...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Cidade / Local</label>
+                                    <div class="input-wrapper">
+                                        <i class="fas fa-map-marker-alt"></i>
+                                        <input type="text" id="cidadePraça" placeholder="Ex: Centro - Zona Sul" required>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Data de Início</label>
+                                    <input type="date" id="dataInicio" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Previsão de Acerto (+56 dias)</label>
+                                    <input type="date" id="dataAcerto" required>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary btn-block">Criar Praça (Já na Prox. Semana)</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+<div class="card card-small">
+    <div class="card-header">
+        <h3><i class="fas fa-bolt text-accent"></i> Ações Rápidas</h3>
+    </div>
+    <div class="card-body stack-actions">
+        
+        <!-- TEXTO ORIENTATIVO ADICIONADO AQUI -->
+        <div class="action-info" style="background: #f8f9fa; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 0.85rem; color: var(--text-muted); border-left: 3px solid var(--primary);">
+            <i class="fas fa-info-circle" style="color: var(--primary); margin-right: 5px;"></i>
+            <strong>Dica:</strong> Use as ações abaixo para gerenciar rapidamente suas praças
+        </div>
+        
+        <div class="action-item">
+            <label><i class="fas fa-star" style="color: #f59e0b; font-size: 0.8rem;"></i> Adicionar à "Praça da Semana"</label>
+            <div class="action-input-group">
+                <select id="praçaSelect">
+                    <option value="" disabled selected>Selecione uma praça...</option>
+                </select>
+                <button id="addSemanaBtn" class="btn-icon" title="Adicionar à Lista da Semana">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+            <small style="display: block; margin-top: 5px; color: var(--text-light); font-size: 0.7rem;">
+                <i class="fas fa-arrow-right"></i> Destaca a praça com borda verde e badge "Da Semana"
+            </small>
+        </div>
+
+        <div class="action-item" style="margin-top: 15px;">
+            <label><i class="fas fa-file-invoice-dollar" style="color: #ef4444; font-size: 0.8rem;"></i> Criar Nova Cobrança</label>
+            <div class="action-input-group">
+                <select id="cobrançaSelect">
+                    <option value="" disabled selected>Selecione uma praça...</option>
+                </select>
+                <button id="gerarCobrancaFakeBtn" class="btn-icon" title="Gerar Cobrança">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                </button>
+            </div>
+            <small style="display: block; margin-top: 5px; color: var(--text-light); font-size: 0.7rem;">
+                <i class="fas fa-arrow-right"></i> Move a praça para a área de cobrança (destaque vermelho)
+            </small>
+        </div>
+
+    </div>
+</div>
+            </section>
+
+            <section class="filters-bar">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchPraça" placeholder="Buscar por cidade...">
+                </div>
+                
+                <div class="filter-box">
+                    <input type="month" id="filterMonth" title="Filtrar por Mês">
+                </div>
+
+                <div class="filter-box">
+                    <select id="filterStatus">
+                        <option value="all" selected>Todas as Praças</option>
+                        <option value="semana">Prox. Semana (Ativas)</option>
+                        <option value="active">Todas Ativas</option>
+                        <option value="finished">Finalizadas</option>
+                    </select>
+                </div>
+            </section>
+
+            <section id="praçasGrid" class="cards-grid">
+                <div class="empty-state">
+                    <i class="fas fa-user-friends"></i>
+                    <p>Selecione um vendedor acima para carregar as praças.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="praças.js"></script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes da Praça | Revenda Rápida</title>
+    
+    <link rel="stylesheet" href="praçasdetalhes.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.4.0/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+    <div id="loadingOverlay">
+        <div class="spinner"></div>
+        <p class="loading-text">Processando...</p>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <div class="layout-container">
+        <header>
+            <a href="/dashboard.html" class="logo">
+                <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+            </a>
+            <h1>Gerenciar Vendedores</h1>
+            <nav>
+                <ul>
+                <li><a href="dashboard.html">Inicio</a></li>
+                <li><a href="praças.html">Praças de distribuição</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="vendedores.html">Vendedores</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <main class="content-area">
+            <div class="page-header">
+                <div class="header-left">
+                    <button id="btnVoltar" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Voltar</button>
+                    <div>
+                        <h1 id="tituloPraca">Carregando...</h1>
+                        <p class="subtitle">Gerencie carga, devoluções e acerto.</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button id="btnExportarPDF" class="btn btn-white"><i class="fas fa-file-pdf"></i> PDF</button>
+                    <button id="btnExcluirPraca" class="btn btn-danger-ghost"><i class="fas fa-trash-alt"></i> Excluir</button>
+                </div>
+            </div>
+
+            <div class="details-grid">
+                <aside class="left-column">
+                    <div class="card info-card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-info-circle text-accent"></i> Dados da Praça</h3>
+                        </div>
+                        <div class="card-body">
+                            <form id="detailsForm">
+                                <div class="form-group">
+                                    <label>Cidade</label>
+                                    <input type="text" id="detalheCidade" readonly class="input-readonly">
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Início</label>
+                                        <input type="date" id="detalheDataInicio" class="input-editable">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Acerto</label>
+                                        <input type="date" id="detalheDataAcerto" class="input-editable">
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card actions-card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-link text-accent"></i> Acesso Rápido</h3>
+                        </div>
+                        <div class="card-body nav-buttons-stack">
+                            <a id="btnLinkClientes" href="#" class="btn btn-white btn-block"><i class="fas fa-users"></i> Ver Clientes</a>
+                            <a id="btnLinkAcerto" href="#" class="btn btn-white btn-block"><i class="fas fa-calculator"></i> Ir para Acerto</a>
+                        </div>
+                    </div>
+                </aside>
+
+                <section class="right-column">
+                    
+                    <div class="card add-product-card">
+                        <div class="card-body">
+                            <div class="add-row">
+                                <div class="search-container">
+                                    <i class="fas fa-search search-icon"></i>
+                                    <input type="text" id="produtoSearchInput" placeholder="Buscar produto (Use Setas e Tab)..." autocomplete="off">
+                                    <ul id="sugestoesLista" class="suggestions-list" style="display:none;"></ul>
+                                </div>
+                                <div class="qty-group">
+                                    <input type="number" id="qtdToAdd" value="1" min="1" placeholder="Qtd">
+                                    <button id="btnAdicionarBtn" class="btn btn-primary btn-icon-only" title="Adicionar à lista">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="hint-text">Use <b>TAB</b> para selecionar e pular para quantidade. <b>ENTER</b> para adicionar.</p>
+                        </div>
+                    </div>
+
+                    <div class="card products-card">
+                        <div class="card-header header-with-actions">
+                            <div class="header-title-group">
+                                <h3><i class="fas fa-boxes text-accent"></i> Carga (Salva Automaticamente)</h3>
+                                <span id="itensCountBadge" class="badge-count">0</span>
+                            </div>
+                            
+<div class="sort-controls" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+    <select id="filterOrigemSelect" class="sort-select">
+        <option value="todos">Todos os Produtos</option>
+        <option value="vendedor">Apenas do Vendedor</option>
+    </select>
+    <select id="sortOrderSelect" class="sort-select">
+        <option value="alpha">Ordem Alfabética (A-Z)</option>
+        <option value="recent">Últimos Adicionados</option>
+    </select>
+</div>
+                        </div>
+                        
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="products-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 35%;">Produto</th>
+                                            <th class="text-center" style="width: 12%;">Qtd</th>
+                                            <th class="text-center" style="width: 12%;">Adic.</th>
+                                            <th class="text-center" style="width: 12%;">Dev.</th>
+                                            <th class="text-right" style="width: 15%;">Preço</th>
+                                            <th class="text-right" style="width: 15%;">Total</th>
+                                            <th style="width: 5%;"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="produtosList">
+                                        </tbody>
+                                </table>
+                                <div id="emptyState" class="empty-state-mini" style="display:none;">
+                                    <i class="fas fa-box-open"></i>
+                                    <p>Nenhum produto adicionado.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-footer footer-sticky">
+                            <div class="total-section">
+                                <span>Total Previsto:</span>
+                                <strong id="totalCargaDisplay">R$ 0,00</strong>
+                            </div>
+                            <button id="btnSalvarAlteracoes" class="btn btn-white">
+                                <i class="fas fa-calendar-check"></i> Salvar Datas
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="praçadetalhes.js"></script>
+</body>
+</html>

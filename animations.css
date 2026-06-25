@@ -1,0 +1,100 @@
+/* animations.css - Animações Profissionais */
+
+/* 1. Suavidade Global */
+:root {
+    --transition-speed: 0.3s;
+    --bounce-bezier: cubic-bezier(0.68, -0.55, 0.27, 1.55);
+}
+
+/* 2. Keyframes (As "danças" dos elementos) */
+
+/* Fade In Up - Para cartões e formulários subindo suavemente */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Fade In Left - Para menus laterais entrando */
+@keyframes fadeInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Pulse - Para botões de atenção */
+@keyframes softPulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.4); }
+    70% { transform: scale(1.02); box-shadow: 0 0 0 10px rgba(0, 123, 255, 0); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 123, 255, 0); }
+}
+
+/* 3. Classes Utilitárias (Adicione estas classes no seu HTML) */
+
+/* Entrada Padrão (Use no container principal da página, ex: <main>) */
+.animate-entry {
+    animation: fadeInUp 0.6s ease-out forwards;
+}
+
+/* Entrada Lateral (Use no Menu/Sidebar) */
+.animate-sidebar {
+    animation: fadeInLeft 0.5s ease-out forwards;
+}
+
+/* Listas em Cascata (Para listas de clientes/praças) 
+   Dá um efeito de um item aparecendo após o outro */
+.stagger-list li, 
+.stagger-list .card {
+    opacity: 0; /* Começa invisível */
+    animation: fadeInUp 0.5s ease-out forwards;
+}
+
+/* Atrasos para o efeito cascata (até 10 itens) */
+.stagger-list *:nth-child(1) { animation-delay: 0.1s; }
+.stagger-list *:nth-child(2) { animation-delay: 0.2s; }
+.stagger-list *:nth-child(3) { animation-delay: 0.3s; }
+.stagger-list *:nth-child(4) { animation-delay: 0.4s; }
+.stagger-list *:nth-child(5) { animation-delay: 0.5s; }
+.stagger-list *:nth-child(6) { animation-delay: 0.6s; }
+.stagger-list *:nth-child(7) { animation-delay: 0.7s; }
+.stagger-list *:nth-child(8) { animation-delay: 0.8s; }
+.stagger-list *:nth-child(9) { animation-delay: 0.9s; }
+.stagger-list *:nth-child(10) { animation-delay: 1.0s; }
+
+/* 4. Micro-interações (Hover e Focus) */
+
+/* Botões Modernos */
+button, .btn {
+    transition: all var(--transition-speed) ease;
+    position: relative;
+    overflow: hidden;
+}
+
+button:hover, .btn:hover {
+    transform: translateY(-2px); /* Sobe levemente */
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2); /* Sombra cresce */
+}
+
+button:active, .btn:active {
+    transform: translateY(1px); /* Clica */
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+/* Campos de Input */
+input, select, textarea {
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+input:focus, select:focus, textarea:focus {
+    transform: scale(1.01); /* Zoom sutil ao focar */
+}

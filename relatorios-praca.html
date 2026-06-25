@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios de Consignação | Revenda Rápida</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        :root {
+            --bg-body: #f3f4f6;
+            --bg-card: #ffffff;
+            --primary: #c6ac8f;
+            --primary-hover: #b09574;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --radius: 10px;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        
+        body { background-color: var(--bg-body); color: var(--text-main); }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .header h1 i { color: var(--primary); }
+        
+        .praca-info {
+            color: var(--text-muted);
+            font-size: 1rem;
+            margin-top: 5px;
+        }
+        
+        .praca-info strong {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .period-selector {
+            display: flex;
+            gap: 10px;
+            background: var(--bg-card);
+            padding: 5px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+        }
+        
+        .period-btn {
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .period-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-back, .btn-export {
+            padding: 10px 20px;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-back:hover { background: var(--bg-body); }
+        
+        .btn-export {
+            background: var(--primary);
+            color: white;
+            border: none;
+        }
+        
+        .btn-export:hover {
+            background: var(--primary-hover);
+        }
+        
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .kpi-card {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: transform 0.2s;
+        }
+        
+        .kpi-card:hover { transform: translateY(-2px); }
+        
+        .kpi-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--primary);
+            color: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+        
+        .kpi-info h3 {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+        
+        .kpi-info .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+            line-height: 1.2;
+        }
+        
+        .kpi-info .sub-value {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        
+        .kpi-info .trend {
+            font-size: 0.8rem;
+            color: var(--success);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 4px;
+        }
+        
+        /* Cards de Resumo */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .summary-card {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border-top: 4px solid var(--primary);
+        }
+        
+        .summary-card h3 {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .summary-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+        
+        .summary-stats .total {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        
+        .summary-stats .percentage {
+            font-size: 1rem;
+            color: var(--success);
+            font-weight: 500;
+        }
+        
+        .commission-breakdown {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed var(--border-color);
+        }
+        
+        .commission-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95rem;
+            margin-bottom: 8px;
+        }
+        
+        .commission-row.total {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+        
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+        
+        .chart-card.full-width { grid-column: 1 / -1; }
+        
+        .chart-card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+        }
+        
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+        
+        /* Tabelas */
+        .table-section {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+        }
+        
+        .table-section h2 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .table-responsive {
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            text-align: left;
+            padding: 12px;
+            background: var(--bg-body);
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-radius: 8px;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .status-pendente {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status-acertado {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status-atrasado {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 4px;
+        }
+        
+        .no-commission {
+            background: #f3f4f6;
+            color: #9ca3af;
+            font-size: 0.7rem;
+            padding: 2px 4px;
+            border-radius: 4px;
+            margin-left: 5px;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border-color);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 15px;
+        }
+        
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        @media (max-width: 768px) {
+            .charts-grid { grid-template-columns: 1fr; }
+            .summary-cards { grid-template-columns: 1fr; }
+            .header { flex-direction: column; align-items: flex-start; }
+            .kpi-grid { grid-template-columns: 1fr; }
+        }
+        
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+        
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            width: 200px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -100px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.8rem;
+            font-weight: normal;
+        }
+        
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>
+                    <i class="fas fa-chart-pie"></i> 
+                    Relatórios de Consignação
+                </h1>
+                <p class="praca-info" id="pracaInfo">
+                    Carregando informações da praça...
+                </p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div class="period-selector">
+                    <button class="period-btn active" data-period="7">7 dias</button>
+                    <button class="period-btn" data-period="30">30 dias</button>
+                    <button class="period-btn" data-period="90">90 dias</button>
+                    <button class="period-btn" data-period="all">Todo período</button>
+                </div>
+                <button class="btn-back" onclick="window.location.href = document.referrer || 'praças.html'">
+                    <i class="fas fa-arrow-left"></i> Voltar
+                </button>
+                <button class="btn-export" id="exportPDF">
+                    <i class="fas fa-file-pdf"></i> Exportar
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <span>Carregando relatórios de consignação...</span>
+        </div>
+
+        <!-- Conteúdo (inicialmente oculto) -->
+        <div id="content" style="display: none;">
+            <!-- KPI Cards Principais -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon"><i class="fas fa-hand-holding-heart"></i></div>
+                    <div class="kpi-info">
+                        <h3>Total em Consignação</h3>
+                        <div class="value" id="totalConsignado">R$ 0,00</div>
+                        <div class="sub-value" id="totalProdutosConsignados">0 produtos</div>
+                    </div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-icon"><i class="fas fa-shopping-bag"></i></div>
+                    <div class="kpi-info">
+                        <h3>Total Vendido (Revendedoras)</h3>
+                        <div class="value" id="totalVendidoRevendedoras">R$ 0,00</div>
+                        <div class="sub-value" id="totalProdutosVendidos">0 produtos</div>
+                    </div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-icon"><i class="fas fa-users"></i></div>
+                    <div class="kpi-info">
+                        <h3>Revendedoras Ativas</h3>
+                        <div class="value" id="totalRevendedorasAtivas">0</div>
+                        <div class="sub-value" id="totalRevendedoras">Total: 0</div>
+                    </div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-icon"><i class="fas fa-calculator"></i></div>
+                    <div class="kpi-info">
+                        <h3>A Receber (Vendedor)</h3>
+                        <div class="value" id="totalAReceber">R$ 0,00</div>
+                        <div class="sub-value" id="totalComissaoRevendedoras">Comissões: R$ 0,00</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cards de Resumo Financeiro -->
+            <div class="summary-cards">
+                <div class="summary-card">
+                    <h3><i class="fas fa-chart-line"></i> Performance de Vendas</h3>
+                    <div class="summary-stats">
+                        <span class="total" id="taxaConversao">0%</span>
+                        <span class="percentage" id="variacaoConversao">↗️ 0%</span>
+                    </div>
+                    <div class="commission-breakdown">
+                        <div class="commission-row">
+                            <span>Taxa de Conversão:</span>
+                            <span id="taxaConversaoDetalhe">0% vendido / consignado</span>
+                        </div>
+                        <div class="commission-row">
+                            <span>Ticket Médio por Revendedora:</span>
+                            <span id="ticketMedioRevendedora">R$ 0,00</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="summary-card">
+                    <h3><i class="fas fa-percent"></i> Comissões</h3>
+                    <div class="summary-stats">
+                        <span class="total" id="totalComissao">R$ 0,00</span>
+                        <span class="percentage" id="percentualComissaoMedio">30% médio</span>
+                    </div>
+                    <div class="commission-breakdown">
+                        <div class="commission-row">
+                            <span>Comissão das Revendedoras:</span>
+                            <span id="comissaoRevendedoras">R$ 0,00</span>
+                        </div>
+                        <div class="commission-row total">
+                            <span>Valor a Receber (Vendedor):</span>
+                            <span id="valorAReceberVendedor">R$ 0,00</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="summary-card">
+                    <h3><i class="fas fa-calendar-check"></i> Acertos</h3>
+                    <div class="summary-stats">
+                        <span class="total" id="acertosPendentes">0</span>
+                        <span class="percentage" id="acertosConcluidos">0 concluídos</span>
+                    </div>
+                    <div class="commission-breakdown">
+                        <div class="commission-row">
+                            <span>Próximos acertos (7 dias):</span>
+                            <span id="proximosAcertos">0</span>
+                        </div>
+                        <div class="commission-row">
+                            <span>Acertos em atraso:</span>
+                            <span id="acertosAtraso" style="color: var(--danger);">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráficos -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h2><i class="fas fa-chart-line"></i> Vendas vs. Comissões</h2>
+                    <div class="chart-container">
+                        <canvas id="vendasComissoesChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <h2><i class="fas fa-chart-pie"></i> Top Produtos Vendidos</h2>
+                    <div class="chart-container">
+                        <canvas id="topProdutosChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card full-width">
+                    <h2><i class="fas fa-trophy"></i> Ranking de Revendedoras</h2>
+                    <div class="chart-container">
+                        <canvas id="rankingRevendedorasChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabelas Detalhadas -->
+            <div class="table-section">
+                <h2><i class="fas fa-boxes"></i> Desempenho por Produto em Consignação</h2>
+                <div class="table-responsive">
+                    <table id="tabelaProdutos">
+                        <thead>
+                            <tr>
+                                <th>Produto</th>
+                                <th>Em Consignação</th>
+                                <th>Vendido</th>
+                                <th>Disponível</th>
+                                <th>Receita Vendedor</th>
+                                <th>Comissão Revendedora</th>
+                                <th>Performance</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="table-section">
+                <h2><i class="fas fa-store"></i> Situação das Revendedoras</h2>
+                <div class="table-responsive">
+                    <table id="tabelaRevendedoras">
+                        <thead>
+                            <tr>
+                                <th>Revendedora</th>
+                                <th>Contato</th>
+                                <th>Em Consignação</th>
+                                <th>Vendido</th>
+                                <th>Comissão (30%)</th>
+                                <th>A Pagar ao Vendedor</th>
+                                <th>Data Acerto</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+<!-- Cards de Dívidas -->
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px;">
+    <div style="background: #fee2e2; padding: 15px; border-radius: var(--radius);">
+        <small style="color: #b91c1c; display: block; font-weight: 600;">TOTAL EM DÍVIDAS</small>
+        <strong style="font-size: 1.6rem; color: #b91c1c;" id="totalDividas">R$ 0,00</strong>
+        <div style="display: flex; gap: 10px; margin-top: 8px;">
+            <span style="background: rgba(185,28,28,0.1); padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+                <span id="clientesPendentes">0</span> pendentes
+            </span>
+            <span style="background: rgba(185,28,28,0.1); padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+                <span id="clientesParcial">0</span> parcial
+            </span>
+        </div>
+    </div>
+    
+    <div style="background: #d1fae5; padding: 15px; border-radius: var(--radius);">
+        <small style="color: #065f46; display: block; font-weight: 600;">TOTAL PAGO</small>
+        <strong style="font-size: 1.6rem; color: #065f46;" id="totalPago">R$ 0,00</strong>
+        <div style="margin-top: 8px;">
+            <span style="background: rgba(6,95,70,0.1); padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+                <span id="clientesPagos">0</span> clientes quitados
+            </span>
+        </div>
+    </div>
+    
+    <div style="background: #fef3c7; padding: 15px; border-radius: var(--radius);">
+        <small style="color: #92400e; display: block; font-weight: 600;">TOTAL EM PARCELAS</small>
+        <strong style="font-size: 1.6rem; color: #92400e;" id="totalParcelas">R$ 0,00</strong>
+        <div style="margin-top: 8px;">
+            <span style="background: rgba(146,64,14,0.1); padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+                Parcelamento ativo
+            </span>
+        </div>
+    </div>
+    
+    <div style="background: #e0f2fe; padding: 15px; border-radius: var(--radius);">
+        <small style="color: #0369a1; display: block; font-weight: 600;">TOTAL AGENDADO</small>
+        <strong style="font-size: 1.6rem; color: #0369a1;" id="totalAgendado">R$ 0,00</strong>
+        <div style="margin-top: 8px;">
+            <span style="background: rgba(3,105,161,0.1); padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+                <span id="clientesAgendados">0</span> agendamentos
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Tabela de Dívidas Detalhada -->
+<div class="table-section">
+    <h2><i class="fas fa-exclamation-triangle" style="color: var(--danger);"></i> Dívidas e Parcelamentos</h2>
+    <div class="table-responsive">
+        <table id="tabelaDividas">
+            <thead>
+                <tr>
+                    <th>Revendedora</th>
+                    <th>Contato</th>
+                    <th>Valor Devido</th>
+                    <th>Parcelas</th>
+                    <th>Valor Total</th>
+                    <th>Valor Pago</th>
+                    <th>Data Acerto</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+    <script type="module" src="relatorios-praca.js"></script>
+</body>
+</html>

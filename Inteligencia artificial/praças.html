@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Praças - Revenda Rápida</title>
+    <link rel="stylesheet" href="praças.css">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos adicionais para o loading */
+        .button-loading {
+            position: relative;
+            color: transparent !important;
+        }
+        
+        .button-loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Gerenciar Praças - Revenda Rápida</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Inicio</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="historico.html">Historico</a></li>
+            </ul>
+        </nav>
+    </header>
+
+<main>
+    <!-- Seção principal de praças (movida para o topo) -->
+    <section id="praçasSection">
+        <h2>Praças</h2>
+        <div id="praçasListContainer">
+            <ul id="praçasList"></ul>
+        </div>
+        <p id="loadingMessage">Carregando praças...</p>
+    </section>
+
+    <!-- Seção de adicionar praça (agrupamento lógico) -->
+    <div class="form-sections">
+        <section id="addPraçaSection">
+            <h3>Adicionar Praça</h3>
+            <form id="addPraçaForm">
+                <div class="form-group">
+                    <label for="vendedorSelect">Selecionar Vendedor:</label>
+                    <select id="vendedorSelect" required>
+                        <option value="" disabled selected>Selecione um vendedor</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="praçaSelect">Selecionar uma nova Praça da semana:</label>
+                    <select id="praçaSelect" disabled>
+                        <option value="" disabled selected>Selecione uma praça</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="cidadePraça">Cidade:</label>
+                    <input type="text" id="cidadePraça" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="dataInicio">Data de Início:</label>
+                        <input type="date" id="dataInicio" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dataAcerto">Data de Acerto:</label>
+                        <input type="date" id="dataAcerto" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="primary-button">Adicionar Praça</button>
+            </form>
+            <button id="enviarPraçaButton" disabled class="secondary-button">Enviar Praça Selecionada</button>
+            <p id="message"></p>
+            <p id="loadingSendMessage" style="display:none;">Enviando praça...</p>
+        </section>
+
+        <!-- Seção de cobrança (agrupada com adicionar praça) -->
+        <section id="addCobrançaSection">
+            <h3>Adicionar Cobrança da Semana</h3>
+            <form id="addCobrançaForm">
+                <div class="form-group">
+                    <label for="cobrançaSelect">Selecionar Praça:</label>
+                    <select id="cobrançaSelect" disabled>
+                        <option value="" disabled selected>Selecione uma praça</option>
+                    </select>
+                </div>
+                <button type="submit" class="primary-button">Adicionar Cobrança</button>
+                <p id="messageCobrança"></p>
+                <p id="loadingTransferMessage" style="display:none;">Transferindo praça...</p>
+            </form>
+        </section>
+    </div>
+</main>
+
+<!-- Overlay de carregamento -->
+<div id="loadingOverlay">
+    <div class="loader"></div>
+    <p class="loading-text">Só um momento, estamos carregando suas informações...</p>
+</div>
+
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import { collection, getDocs, addDoc, query, where, doc, setDoc, deleteDoc, updateDoc, writeBatch, getDoc, deleteField  } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        // Funções globais para mostrar/ocultar loading
+        function showLoading(message = "Só um momento, estamos carregando suas informações...") {
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const loadingText = loadingOverlay.querySelector('.loading-text');
+            
+            loadingText.textContent = message;
+            loadingOverlay.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function hideLoading() {
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            loadingOverlay.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+
+        // Função para mostrar loading em botões específicos
+        function showButtonLoading(button, text = 'Carregando...') {
+            button.disabled = true;
+            button.classList.add('button-loading');
+            button.setAttribute('data-original-text', button.textContent);
+            button.textContent = text;
+        }
+
+        function hideButtonLoading(button) {
+            button.disabled = false;
+            button.classList.remove('button-loading');
+            button.textContent = button.getAttribute('data-original-text') || button.textContent;
+        }
+
+        // Carrega os vendedores no início
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userId = user.uid;
+                await carregarVendedores(userId);
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+
+        function formatarData(dataString) {
+            const data = new Date(dataString);
+            const ano = data.getFullYear();
+            const mes = String(data.getMonth() + 1).padStart(2, '0');
+            const dia = String(data.getDate() + 1).padStart(2, '0');
+            return `${dia}/${mes}/${ano}`;
+        }
+
+        function calcularDataAcerto(dataInicio) {
+            const data = new Date(dataInicio);
+            data.setDate(data.getDate() + 8 * 7);
+            return data.toISOString().split('T')[0];
+        }
+
+        document.getElementById('dataInicio').addEventListener('change', (event) => {
+            const dataInicio = event.target.value;
+            const dataAcerto = calcularDataAcerto(dataInicio);
+            document.getElementById('dataAcerto').value = dataAcerto;
+        });
+
+        // Carrega os vendedores e preenche a lista de seleção de vendedores
+        async function carregarVendedores(empresaId) {
+            const vendedoresRef = collection(db, 'empresas', empresaId, 'vendedores');
+            const snapshot = await getDocs(vendedoresRef);
+            const vendedorSelect = document.getElementById('vendedorSelect');
+
+            vendedorSelect.innerHTML = '';
+            const defaultOption = document.createElement('option');
+            defaultOption.value = "";
+            defaultOption.textContent = "Selecionar Vendedor";
+            defaultOption.disabled = true;
+            defaultOption.selected = true;
+            vendedorSelect.appendChild(defaultOption);
+
+            snapshot.forEach(doc => {
+                const option = document.createElement('option');
+                option.value = doc.id;
+                option.textContent = doc.data().nome;
+                vendedorSelect.appendChild(option);
+            });
+
+            // Evento para carregar praças e cobranças quando um vendedor é selecionado
+            vendedorSelect.addEventListener('change', async () => {
+                const vendedorId = vendedorSelect.value;
+                if (vendedorId) {
+                    showLoading('Carregando praças do vendedor...');
+                    try {
+                        await carregarPraças(empresaId, vendedorId);
+                        await carregarCobranças(empresaId, vendedorId);
+                    } catch (error) {
+                        console.error("Erro ao carregar dados:", error);
+                    } finally {
+                        hideLoading();
+                    }
+                }
+            });
+        }
+
+        async function carregarCobranças(empresaId, vendedorId) {
+            const cobrançaSelect = document.getElementById('cobrançaSelect');
+            cobrançaSelect.innerHTML = '<option value="" disabled selected>Selecione uma praça</option>';
+            cobrançaSelect.disabled = true;
+
+            const praçasRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças');
+            const snapshot = await getDocs(praçasRef);
+
+            snapshot.forEach(praçaDoc => {
+                const option = document.createElement('option');
+                option.value = praçaDoc.id;
+                option.textContent = praçaDoc.data().cidade || "Sem nome";
+                cobrançaSelect.appendChild(option);
+            });
+
+            if (snapshot.size > 0) {
+                cobrançaSelect.disabled = false;
+            }
+        }
+
+        // Função para transferir uma praça da 'praçadasemana' para 'cobrançadasemana'
+        async function transferirPraçaParaCobrança(empresaId, vendedorId) {
+            showLoading('Transferindo praça para cobrança...');
+            try {
+                const praçaId = prompt("Digite o ID da praça que deseja transferir para cobrança:");
+                if (!praçaId) return;
+
+                const praçaRefSemana = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId);
+                const praçaSnapSemana = await getDoc(praçaRefSemana);
+
+                if (!praçaSnapSemana.exists()) {
+                    alert("Praça não encontrada na praça da semana.");
+                    return;
+                }
+
+                const praçaData = praçaSnapSemana.data();
+
+                const clientesRefSemana = collection(praçaRefSemana, 'clientes');
+                const clientesSnapSemana = await getDocs(clientesRefSemana);
+                
+                for (const clienteDoc of clientesSnapSemana.docs) {
+                    const clienteId = clienteDoc.id;
+                    const clienteData = clienteDoc.data();
+                    
+                    const clienteRefCobranca = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'clientes', clienteId);
+                    
+                    await setDoc(clienteRefCobranca, clienteData);
+
+                    const kitsRefSemana = collection(clienteDoc.ref, 'kits');
+                    const kitsSnapSemana = await getDocs(kitsRefSemana);
+                    
+                    for (const kitDoc of kitsSnapSemana.docs) {
+                        const kitId = kitDoc.id;
+                        const kitData = kitDoc.data();
+                        
+                        const kitRefCobranca = doc(clienteRefCobranca, 'kits', kitId);
+                        await setDoc(kitRefCobranca, kitData);
+                        await deleteDoc(kitDoc.ref);
+                    }
+                    await deleteDoc(clienteDoc.ref);
+                }
+
+                const praçaRefCobranca = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId);
+                await setDoc(praçaRefCobranca, praçaData);
+
+                await deleteDoc(praçaRefSemana);
+
+                alert(`Praça ${praçaId} transferida com sucesso para Cobrança da Semana.`);
+                
+                await carregarPraças(empresaId, vendedorId);
+                await carregarCobranças(empresaId, vendedorId);
+                
+            } catch (error) {
+                console.error("Erro ao transferir praça:", error);
+                alert("Erro ao transferir praça: " + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function transferirSubcoleções(ref, empresaId, vendedorId, praçaId) {
+            const clientesRef = collection(ref, 'clientes');
+            const clientesSnapshot = await getDocs(clientesRef);
+
+            for (const clienteDoc of clientesSnapshot.docs) {
+                await setDoc(doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'clientes', clienteDoc.id), clienteDoc.data());
+            }
+
+            const produtosRef = collection(ref, 'produtos');
+            const produtosSnapshot = await getDocs(produtosRef);
+
+            for (const produtoDoc of produtosSnapshot.docs) {
+                await setDoc(doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'produtos', produtoDoc.id), produtoDoc.data());
+            }
+
+            const kitsRef = collection(ref, 'kits');
+            const kitsSnapshot = await getDocs(kitsRef);
+
+            for (const kitDoc of kitsSnapshot.docs) {
+                await setDoc(doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'kits', kitDoc.id), kitDoc.data());
+            }
+        }
+
+// Função para carregar as praças do vendedor selecionado
+async function carregarPraças(empresaId, vendedorId) {
+    const praçasList = document.getElementById('praçasList');
+    const praçaSelect = document.getElementById('praçaSelect');
+    const loadingMessage = document.getElementById('loadingMessage');
+
+    praçasList.innerHTML = '';
+    praçaSelect.innerHTML = '<option value="" disabled selected>Selecione uma praça</option>';
+    praçaSelect.disabled = true;
+    loadingMessage.style.display = 'block';
+
+    try {
+        const praçaSemanaId = await buscarPraçaSemana(empresaId, vendedorId);
+
+        const praçasRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças');
+        const snapshot = await getDocs(praçasRef);
+
+        const cobrancasRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana');
+        const cobrançasSnapshot = await getDocs(cobrancasRef);
+        const cobrancasIds = cobrançasSnapshot.docs.map(doc => doc.id);
+
+        const praçasSemana = [];
+        const praçasCobrança = [];
+        const outrasPraças = [];
+
+        snapshot.forEach(praçaDoc => {
+            const praçaData = praçaDoc.data();
+            const isPraçaSemana = praçaData.praçadasemana === true; // ← VERIFICA O CAMPO BOOLEANO
+            const isCobrançaSemana = cobrancasIds.includes(praçaDoc.id);
+
+            if (isPraçaSemana) {
+                praçasSemana.push(praçaDoc);
+            } else if (isCobrançaSemana) {
+                praçasCobrança.push(praçaDoc);
+            } else {
+                outrasPraças.push(praçaDoc);
+            }
+        });
+
+        function ordenarPorDataAcerto(a, b) {
+            const dataA = new Date(a.data().dataAcerto || 0);
+            const dataB = new Date(b.data().dataAcerto || 0);
+            return dataB - dataA;
+        }
+
+        praçasSemana.sort(ordenarPorDataAcerto);
+        praçasCobrança.sort(ordenarPorDataAcerto);
+        outrasPraças.sort(ordenarPorDataAcerto);
+
+        const adicionarPraçaNaLista = (praçaDoc) => {
+            const praçaData = praçaDoc.data();
+            const cidade = praçaData.cidade ? praçaData.cidade.toUpperCase() : "SEM CIDADE";
+            const dataInicio = praçaData.dataInicio
+                ? formatarData(praçaData.dataInicio).toUpperCase()
+                : "SEM DATA DE INÍCIO";
+            const dataAcertoMin = calcularDataAcerto(praçaData.dataInicio);
+
+            const listItem = document.createElement('li');
+            listItem.classList.add('praçaItem');
+            
+            const isFinalizada = praçaData.finalizada;
+            if (isFinalizada) {
+                listItem.classList.add('praça-finalizada');
+            }
+
+            const infoClass = `${praçaData.praçadasemana === true ? 'praça-semana' : ''} ${cobrancasIds.includes(praçaDoc.id) ? 'praça-cobranca' : ''}`;
+            const finalizada = isFinalizada 
+                ? '<span class="sinalizacao">Finalizada</span>' 
+                : '';
+
+            const salvarBtn = isFinalizada ? '' : '<button class="salvarBtn">Salvar</button>';
+
+            listItem.innerHTML = `
+                <div class="praçaInfo ${infoClass}">
+                    ${praçaData.praçadasemana === true ? '<div class="praça-semana-label">Praça da Semana</div>' : ''}
+                    ${cobrancasIds.includes(praçaDoc.id) ? '<div class="praça-cobranca-label">Cobrança da Semana</div>' : ''}
+                    <br>
+                    <strong class="sub">Cidade:</strong>
+                    <input type="text" value="${cidade}" class="cidadeInput" ${isFinalizada ? 'disabled' : ''}><br>
+                    <strong class="sub">Início:</strong> <div class="date">${dataInicio}</div><br>
+                    <strong class="sub">Acerto:</strong> 
+                    <input type="date" 
+                        value="${praçaData.dataAcerto ? new Date(praçaData.dataAcerto).toISOString().split('T')[0] : ''}" 
+                        class="dataAcertoInput" min="${dataAcertoMin}" ${isFinalizada ? 'disabled' : ''}><br>
+                    ${finalizada}
+                    ${salvarBtn}
+                    <a href="praçadetalhes.html?id=${praçaDoc.id}&vendedorId=${vendedorId}" class="detalhesLink" aria-label="Ver detalhes da praça">Ver Detalhes</a>
+                    ${praçaData.praçadasemana === true ? '<button class="removerBtn">Remover Praça da Semana</button>' : ''}
+                </div>
+            `;
+
+            if (!isFinalizada) {
+                listItem.querySelector('.salvarBtn')?.addEventListener('click', () => {
+                    const novaCidade = listItem.querySelector('.cidadeInput').value;
+                    const novaDataAcerto = listItem.querySelector('.dataAcertoInput').value;
+                    atualizarPraça(empresaId, vendedorId, praçaDoc.id, novaCidade, novaDataAcerto);
+                });
+            }
+
+            if (praçaData.praçadasemana === true) {
+                listItem.querySelector('.removerBtn')?.addEventListener('click', async () => {
+                    const confirmarRemocao = confirm("Você realmente deseja remover a Praça da Semana?");
+                    if (confirmarRemocao) {
+                        await removerPraçaSemana(empresaId, vendedorId, praçaDoc.id);
+                    }
+                });
+            }
+
+            if (cobrancasIds.includes(praçaDoc.id)) {
+                adicionarBotaoRemocaoCobranca(listItem, empresaId, vendedorId, praçaDoc.id);
+            }
+
+            praçasList.appendChild(listItem);
+
+            if (!isFinalizada) {
+                const option = document.createElement('option');
+                option.value = praçaDoc.id;
+                option.textContent = cidade;
+                praçaSelect.appendChild(option);
+            }
+        };
+
+        praçasSemana.forEach(adicionarPraçaNaLista);
+        praçasCobrança.forEach(adicionarPraçaNaLista);
+        outrasPraças.forEach(adicionarPraçaNaLista);
+
+        if (snapshot.size > 0) {
+            praçaSelect.disabled = false;
+        }
+    } catch (error) {
+        console.error("Erro ao carregar praças:", error);
+        loadingMessage.textContent = "Erro ao carregar praças. Tente novamente.";
+    } finally {
+        loadingMessage.style.display = 'none';
+    }
+}
+
+        // Função para atualizar a praça no Firestore
+        async function atualizarPraça(empresaId, vendedorId, praçaId, novaCidade, novaDataAcerto) {
+            showLoading('Atualizando praça...');
+            try {
+                const praçaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId);
+                const praçaSemanaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId);
+
+                await updateDoc(praçaRef, {
+                    cidade: novaCidade,
+                    dataAcerto: novaDataAcerto
+                });
+
+                await updateDoc(praçaSemanaRef, {
+                    cidade: novaCidade,
+                    dataAcerto: novaDataAcerto
+                });
+
+                alert("Dados da praça atualizados com sucesso!");
+            } catch (error) {
+                console.error("Erro ao atualizar a praça:", error);
+                alert("Erro ao atualizar a praça.");
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Função para renderizar as praças na lista
+        function renderPraças(praças) {
+            const praçasList = document.getElementById('praçasList');
+            praçasList.innerHTML = praças.map(data => {
+                const finalizada = data.finalizada ? '<span class="sinalizacao">✅ Finalizada</span>' : '';
+                return `
+                    <li class="praçaItem">
+                        <div class="praçaInfo">
+                            <strong>${data.cidade.toUpperCase()}</strong><br>
+                            Início: <strong>${formatarData(data.dataInicio)}</strong><br>
+                            Acerto: <strong>${formatarData(data.dataAcerto)}</strong><br>
+                            ${finalizada}
+                        </div>
+                        <a href="praçadetalhes.html?id=${data.id}&vendedorId=${data.vendedor}" class="detalhesLink" aria-label="Ver detalhes da praça">Ver Detalhes</a>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        // Evento para habilitar o botão "Enviar Praça Selecionada"
+        document.getElementById('praçaSelect').addEventListener('change', () => {
+            const vendedorId = document.getElementById('vendedorSelect').value;
+            const praçaId = document.getElementById('praçaSelect').value;
+            const enviarButton = document.getElementById('enviarPraçaButton');
+
+            enviarButton.disabled = !(vendedorId && praçaId);
+        });
+
+        // Função para adicionar nova praça
+        async function adicionarPraça(empresaId, vendedorId, cidade, dataInicio, dataAcerto) {
+            try {
+                const dataInicioFormatada = new Date(dataInicio).toISOString().split('T')[0];
+
+                await addDoc(collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças'), {
+                    cidade: cidade,
+                    dataInicio: dataInicioFormatada,
+                    dataAcerto: dataAcerto
+                });
+
+                alert("Praça adicionada com sucesso!");
+            } catch (error) {
+                console.error("Erro ao adicionar praça:", error);
+                alert("Erro ao adicionar praça.");
+                throw error;
+            }
+        }
+
+// Envia a praça selecionada para o Firebase
+async function enviarPraça(empresaId, vendedorId, praçaId) {
+    try {
+        const praçasSemanaRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana');
+        
+        // Verificar se existe alguma praça com praçadasemana: true
+        const q = query(praçasSemanaRef, where("praçadasemana", "==", true));
+        const snapshot = await getDocs(q);
+
+        if (!snapshot.empty) {
+            document.getElementById('message').textContent = "Já existe uma praça selecionada. Remova a praça existente antes de adicionar outra.";
+            document.getElementById('message').style.color = "red";
+            return;
+        }
+
+        const praçaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId);
+        const praçaDoc = await getDoc(praçaRef);
+
+        if (!praçaDoc.exists()) {
+            throw new Error("Praça não encontrada.");
+        }
+
+        // ATUALIZAR A PRAÇA ORIGINAL COM praçadasemana: true
+        await updateDoc(praçaRef, {
+            praçadasemana: true
+        });
+
+        // Criar a praça na coleção praçadasemana
+        await setDoc(doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId), {
+            praçaId: praçaId,
+            vendedorId: vendedorId,
+            praçadasemana: true,
+            ...praçaDoc.data()
+        });
+
+        // Copiar subcoleções
+        const clientesRef = collection(praçaRef, 'clientes');
+        const clientesSnapshot = await getDocs(clientesRef);
+        for (const clienteDoc of clientesSnapshot.docs) {
+            await setDoc(doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId, 'clientes', clienteDoc.id), clienteDoc.data());
+        }
+
+        const produtosRef = collection(praçaRef, 'produtos');
+        const produtosSnapshot = await getDocs(produtosRef);
+        for (const produtoDoc of produtosSnapshot.docs) {
+            await setDoc(doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId, 'produtos', produtoDoc.id), produtoDoc.data());
+        }
+
+        document.getElementById('message').textContent = "Praça enviada com sucesso!";
+        document.getElementById('message').style.color = "green";
+        
+        // Recarregar a lista para refletir a mudança
+        await carregarPraças(empresaId, vendedorId);
+    } catch (error) {
+        document.getElementById('message').textContent = "Erro ao enviar praça.";
+        document.getElementById('message').style.color = "red";
+        console.error("Erro ao enviar praça:", error);
+        throw error;
+    }
+}
+        async function buscarPraçaSemana(empresaId, vendedorId) {
+            const praçadasemanaRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana');
+            const snapshot = await getDocs(praçadasemanaRef);
+            if (!snapshot.empty) {
+                return snapshot.docs[0].id;
+            }
+            return null;
+        }
+
+async function removerPraçaSemana(empresaId, vendedorId, praçaId) {
+    showLoading('Removendo praça da semana...');
+    try {
+        const praçaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId);
+        const praçaNormalRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId);
+
+        const praçaNormalDoc = await getDoc(praçaNormalRef);
+        
+        if (praçaNormalDoc.exists()) {
+            // REMOVER O CAMBO praçadasemana DA PRAÇA NORMAL
+            await updateDoc(praçaNormalRef, {
+                praçadasemana: deleteField() // Remove o campo
+            });
+            
+            await deleteDoc(praçaRef);
+            alert("Praça da Semana removida com sucesso!");
+            await carregarPraças(empresaId, vendedorId);
+            return;
+        }
+
+        const praçaDoc = await getDoc(praçaRef);
+        if (!praçaDoc.exists()) {
+            alert("Praça não encontrada.");
+            return;
+        }
+
+        // Criar a praça normal SEM o campo praçadasemana
+        const praçaData = { ...praçaDoc.data() };
+        delete praçaData.praçadasemana; // Remove o campo do objeto
+
+        await setDoc(praçaNormalRef, praçaData);
+
+        await transferirSubcoleçõesSeNecessário(praçaRef, praçaNormalRef);
+
+        await deleteDoc(praçaRef);
+        alert("Praça da Semana removida com sucesso e todos os dados foram transferidos para 'praças'!");
+
+        await carregarPraças(empresaId, vendedorId);
+    } catch (error) {
+        console.error("Erro ao remover a Praça da Semana:", error);
+        alert("Ocorreu um erro ao remover a Praça da Semana. Tente novamente.");
+    } finally {
+        hideLoading();
+    }
+}
+
+        async function transferirSubcoleçõesSeNecessário(praçaSemanaRef, praçaNormalRef) {
+            const subcoleções = ['clientes', 'produtos', 'kits'];
+            
+            for (const subcoleção of subcoleções) {
+                const subcoleçãoSemanaRef = collection(praçaSemanaRef, subcoleção);
+                const subcoleçãoNormalRef = collection(praçaNormalRef, subcoleção);
+                
+                const snapshot = await getDocs(subcoleçãoSemanaRef);
+                
+                for (const docSnapshot of snapshot.docs) {
+                    const docNormalRef = doc(subcoleçãoNormalRef, docSnapshot.id);
+                    const docNormal = await getDoc(docNormalRef);
+                    
+                    if (!docNormal.exists()) {
+                        await setDoc(docNormalRef, docSnapshot.data());
+                    }
+                }
+            }
+        }
+
+        // Lida com o envio do formulário de adicionar praça
+        document.getElementById('addPraçaForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const submitButton = event.target.querySelector('button[type="submit"]');
+            
+            showButtonLoading(submitButton, 'Adicionando...');
+            showLoading('Adicionando nova praça...');
+
+            try {
+                const vendedorId = document.getElementById('vendedorSelect').value;
+                const cidade = document.getElementById('cidadePraça').value;
+                const dataInicio = document.getElementById('dataInicio').value;
+                const dataAcerto = document.getElementById('dataAcerto').value;
+                const empresaId = auth.currentUser.uid;
+
+                await adicionarPraça(empresaId, vendedorId, cidade, dataInicio, dataAcerto);
+                
+                event.target.reset();
+            } catch (error) {
+                console.error("Erro ao adicionar praça:", error);
+            } finally {
+                hideButtonLoading(submitButton);
+                hideLoading();
+            }
+        });
+
+        // Enviar praça selecionada
+        document.getElementById('enviarPraçaButton').addEventListener('click', async () => {
+            const button = document.getElementById('enviarPraçaButton');
+            
+            showButtonLoading(button, 'Enviando...');
+            showLoading('Enviando praça selecionada...');
+
+            try {
+                const vendedorId = document.getElementById('vendedorSelect').value;
+                const praçaId = document.getElementById('praçaSelect').value;
+                const empresaId = auth.currentUser.uid;
+
+                await enviarPraça(empresaId, vendedorId, praçaId);
+            } catch (error) {
+                console.error("Erro ao enviar praça:", error);
+            } finally {
+                hideButtonLoading(button);
+                hideLoading();
+            }
+        });
+
+        // Lida com o envio do formulário de adicionar cobrança
+        document.getElementById('addCobrançaForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const submitButton = event.target.querySelector('button[type="submit"]');
+            
+            showButtonLoading(submitButton, 'Adicionando...');
+            showLoading('Adicionando cobrança...');
+
+            try {
+                const vendedorId = document.getElementById('vendedorSelect').value;
+                const praçaId = document.getElementById('cobrançaSelect').value;
+                const empresaId = auth.currentUser.uid;
+
+                if (!praçaId) {
+                    alert("Por favor, selecione uma praça.");
+                    return;
+                }
+
+                await adicionarCobrança(empresaId, vendedorId, praçaId);
+                
+                document.getElementById('cobrançaSelect').value = '';
+            } catch (error) {
+                console.error("Erro ao adicionar cobrança:", error);
+            } finally {
+                hideButtonLoading(submitButton);
+                hideLoading();
+            }
+        });
+
+// Função para adicionar a cobrança - CORRIGIDA para copiar igual praçadasemana
+async function adicionarCobrança(empresaId, vendedorId, praçaId) {
+    try {
+        // Primeiro, verificar se a praça existe em praçadasemana (onde estão os kits)
+        const praçaSemanaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId);
+        const praçaNormalRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId);
+        
+        let praçaFonteRef;
+        let praçaDoc;
+        
+        // Tentar buscar da praçadasemana primeiro (onde estão os kits)
+        praçaDoc = await getDoc(praçaSemanaRef);
+        if (praçaDoc.exists()) {
+            praçaFonteRef = praçaSemanaRef;
+            console.log("Copiando da praçadasemana (com kits)");
+        } else {
+            // Se não existir na praçadasemana, buscar da praça normal
+            praçaDoc = await getDoc(praçaNormalRef);
+            if (!praçaDoc.exists()) {
+                alert("Praça não encontrada.");
+                return;
+            }
+            praçaFonteRef = praçaNormalRef;
+            console.log("Copiando da praças normal");
+        }
+
+        const dadosPraça = { ...praçaDoc.data() };
+
+        // Criar a cobrança da semana
+        await setDoc(doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId), {
+            ...dadosPraça,
+            praçaId: praçaId,
+            vendedorId: vendedorId
+        });
+
+        // COPIAR CLIENTES E SEUS KITS (igual é feito na praçadasemana)
+        const clientesRef = collection(praçaFonteRef, 'clientes');
+        const clientesSnapshot = await getDocs(clientesRef);
+
+        if (!clientesSnapshot.empty) {
+            console.log(`Encontrados ${clientesSnapshot.size} clientes para copiar`);
+            
+            for (const clienteDoc of clientesSnapshot.docs) {
+                const clienteData = clienteDoc.data();
+                const clienteId = clienteDoc.id;
+
+                console.log(`Copiando cliente: ${clienteId}`);
+
+                // Criar o cliente na cobrança
+                const clienteCobrancaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'clientes', clienteId);
+                await setDoc(clienteCobrancaRef, clienteData);
+
+                // COPIAR KITS DO CLIENTE (igual praçadasemana)
+                const kitsRef = collection(clienteDoc.ref, 'kits');
+                const kitsSnapshot = await getDocs(kitsRef);
+                
+                if (!kitsSnapshot.empty) {
+                    console.log(`Copiando ${kitsSnapshot.size} kits para cliente ${clienteId}`);
+                    
+                    for (const kitDoc of kitsSnapshot.docs) {
+                        const kitData = kitDoc.data();
+                        const kitId = kitDoc.id;
+                        
+                        await setDoc(
+                            doc(clienteCobrancaRef, 'kits', kitId), 
+                            kitData
+                        );
+                        console.log(`✓ Kit ${kitId} copiado para cliente ${clienteId}`);
+                    }
+                } else {
+                    console.log(`Nenhum kit encontrado para cliente ${clienteId}`);
+                }
+
+                // COPIAR PAGAMENTOS DO CLIENTE
+                const pagamentosRef = collection(clienteDoc.ref, 'pagamentos');
+                const pagamentosSnapshot = await getDocs(pagamentosRef);
+                
+                if (!pagamentosSnapshot.empty) {
+                    console.log(`Copiando ${pagamentosSnapshot.size} pagamentos para cliente ${clienteId}`);
+                    
+                    for (const pagamentoDoc of pagamentosSnapshot.docs) {
+                        const pagamentoData = pagamentoDoc.data();
+                        const pagamentoId = pagamentoDoc.id;
+                        
+                        await setDoc(
+                            doc(clienteCobrancaRef, 'pagamentos', pagamentoId), 
+                            pagamentoData
+                        );
+                        console.log(`✓ Pagamento ${pagamentoId} copiado para cliente ${clienteId}`);
+                    }
+                }
+            }
+        } else {
+            console.log("Nenhum cliente encontrado para copiar");
+        }
+
+        // COPIAR PRODUTOS DA PRAÇA
+        const produtosRef = collection(praçaFonteRef, 'produtos');
+        const produtosSnapshot = await getDocs(produtosRef);
+
+        if (!produtosSnapshot.empty) {
+            console.log(`Copiando ${produtosSnapshot.size} produtos`);
+            
+            for (const produtoDoc of produtosSnapshot.docs) {
+                await setDoc(
+                    doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'produtos', produtoDoc.id), 
+                    produtoDoc.data()
+                );
+            }
+        }
+
+        // COPIAR KITS DA PRAÇA (se houver)
+        const kitsPraçaRef = collection(praçaFonteRef, 'kits');
+        const kitsPraçaSnapshot = await getDocs(kitsPraçaRef);
+
+        if (!kitsPraçaSnapshot.empty) {
+            console.log(`Copiando ${kitsPraçaSnapshot.size} kits da praça`);
+            
+            for (const kitDoc of kitsPraçaSnapshot.docs) {
+                await setDoc(
+                    doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'kits', kitDoc.id), 
+                    kitDoc.data()
+                );
+            }
+        }
+
+        document.getElementById('messageCobrança').textContent = "Cobrança adicionada com sucesso! Todos os dados foram copiados.";
+        document.getElementById('messageCobrança').style.color = "green";
+        
+        console.log("✅ Cobrança criada com sucesso com todos os kits e pagamentos");
+        
+        // Recarregar as listas
+        await carregarCobranças(empresaId, vendedorId);
+        await carregarPraças(empresaId, vendedorId);
+        
+    } catch (error) {
+        document.getElementById('messageCobrança').textContent = "Erro ao adicionar cobrança.";
+        document.getElementById('messageCobrança').style.color = "red";
+        console.error("❌ Erro ao adicionar cobrança:", error);
+        throw error;
+    }
+}
+
+        // Função para remover uma cobrança e movê-la para o histórico
+        async function removerCobrançaSemana(empresaId, vendedorId, praçaId) {
+            showLoading('Removendo cobrança...');
+            try {
+                const praçaRefCobranca = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId);
+                const praçaSnapCobranca = await getDoc(praçaRefCobranca);
+
+                if (!praçaSnapCobranca.exists()) {
+                    alert("Cobrança não encontrada.");
+                    return;
+                }
+
+                const praçaData = praçaSnapCobranca.data();
+                
+                const praçaRefHistorico = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'historico', praçaId);
+                await setDoc(praçaRefHistorico, {
+                    ...praçaData,
+                    dataFim: new Date().toISOString()
+                });
+
+                const clientesRefCobranca = collection(praçaRefCobranca, 'clientes');
+                const clientesSnapCobranca = await getDocs(clientesRefCobranca);
+                
+                for (const clienteDoc of clientesSnapCobranca.docs) {
+                    const clienteId = clienteDoc.id;
+                    const clienteData = clienteDoc.data();
+                    
+                    const clienteRefHistorico = doc(praçaRefHistorico, 'clientes', clienteId);
+                    await setDoc(clienteRefHistorico, clienteData);
+
+                    const kitsRefCobranca = collection(clienteDoc.ref, 'kits');
+                    const kitsSnapCobranca = await getDocs(kitsRefCobranca);
+                    
+                    for (const kitDoc of kitsSnapCobranca.docs) {
+                        const kitId = kitDoc.id;
+                        const kitData = kitDoc.data();
+                        
+                        const kitRefHistorico = doc(clienteRefHistorico, 'kits', kitId);
+                        await setDoc(kitRefHistorico, kitData);
+                        await deleteDoc(kitDoc.ref);
+                    }
+                    await deleteDoc(clienteDoc.ref);
+                }
+
+                await deleteDoc(praçaRefCobranca);
+
+                alert("Cobrança removida com sucesso e movida para o histórico!");
+
+                await carregarCobranças(empresaId, vendedorId);
+                await carregarPraças(empresaId, vendedorId);
+            } catch (error) {
+                console.error("Erro ao remover cobrança:", error);
+                alert("Erro ao remover cobrança: " + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Adicionar botão de remoção nas cobranças da semana
+        function adicionarBotaoRemocaoCobranca(listItem, empresaId, vendedorId, praçaId) {
+            const removerBtn = document.createElement('button');
+            removerBtn.className = 'removerBtn';
+            removerBtn.textContent = 'Remover Cobrança';
+            removerBtn.addEventListener('click', async () => {
+                await removerCobrançaSemana(empresaId, vendedorId, praçaId);
+            });
+            listItem.querySelector('.praçaInfo').appendChild(removerBtn);
+        }
+
+        document.getElementById('transferirPraçaButton').addEventListener('click', async (event) => {
+            event.preventDefault();
+            const vendedorId = document.getElementById('vendedorSelect').value;
+            const empresaId = auth.currentUser.uid;
+
+            await transferirPraçaParaCobrança(empresaId, vendedorId);
+        });
+    </script>
+</body>
+</html>

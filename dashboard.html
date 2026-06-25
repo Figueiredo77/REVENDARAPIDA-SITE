@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard | Revenda Rápida</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="dashboard.css" />
+    <script type="module" src="dashboard.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <div class="logo-icon"><i class="fas fa-bolt"></i></div>
+                <span>Revenda Rápida</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item active">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="vendedores.html" class="nav-item">
+                    <i class="fas fa-users"></i>
+                    <span>Vendedores</span>
+                </a>
+                <a href="clientes.html" class="nav-item">
+                    <i class="fas fa-user-friends"></i>
+                    <span>Clientes</span>
+                </a>
+                <a href="produtos.html" class="nav-item">
+                    <i class="fas fa-box"></i>
+                    <span>Produtos</span>
+                </a>
+                <a href="praças.html" class="nav-item">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>Praças</span>
+                </a>
+            </nav>
+
+            <div class="logout-area">
+                <button id="logoutButton" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Sair</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div class="welcome-text">
+                    <h1>Olá, <span id="empresaNome">Carregando...</span></h1>
+                    <p>Bem-vindo de volta ao seu painel</p>
+                </div>
+                
+                <div class="user-profile">
+                    <div class="notification-badge">
+                        <i class="far fa-bell"></i>
+                    </div>
+                    <div class="avatar">
+                        <span>AD</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon blue">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <span>Praças Ativas</span>
+                        <h2 id="totalPracas">0</h2>
+                    </div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-icon orange">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <span>Cobranças</span>
+                        <h2 id="totalCobrancas">0</h2>
+                    </div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-icon green">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <span>Finalizadas</span>
+                        <h2 id="totalFinalizadas">0</h2>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Grid -->
+            <div class="dashboard-grid">
+                <!-- Left Column -->
+                <div class="left-column">
+                    <!-- Calendar -->
+                    <div class="calendar-widget">
+                        <div class="calendar-header">
+                            <h3><i class="far fa-calendar-alt" style="color: var(--primary);"></i> Calendário de Eventos</h3>
+                            <div class="calendar-nav">
+                                <button id="prevMonth" class="icon-btn"><i class="fas fa-chevron-left"></i></button>
+                                <span id="monthYear" class="month-year-display">Carregando...</span>
+                                <button id="nextMonth" class="icon-btn"><i class="fas fa-chevron-right"></i></button>
+                            </div>
+                        </div>
+                        
+                        <div class="weekdays">
+                            <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+                        </div>
+                        
+                        <div id="calendarDays" class="days-grid"></div>
+                        
+                        <div class="calendar-legend">
+                            <span><span class="dot-legend gold"></span> Praça</span>
+                            <span><span class="dot-legend red"></span> Cobrança</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="right-column">
+                    <!-- Praças da Semana -->
+                    <div class="list-widget">
+                        <div class="widget-header">
+                            <h3><i class="fas fa-star" style="color: var(--primary);"></i> Praças da Semana</h3>
+                        </div>
+                        <div id="pracasList" class="scrollable-list">
+                            <div class="loading-spinner"></div>
+                        </div>
+                    </div>
+
+                    <!-- Cobranças da Semana -->
+                    <div class="list-widget">
+                        <div class="widget-header">
+                            <h3><i class="fas fa-exclamation-triangle" style="color: var(--danger);"></i> Cobranças da Semana</h3>
+                        </div>
+                        <div id="cobrancasList" class="scrollable-list">
+                            <div class="loading-spinner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal -->
+    <div id="detailsModal" class="modal-backdrop" style="display: none;">
+        <div class="modal-glass">
+            <div class="modal-header">
+                <h2 id="modalTitle">Detalhes</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Conteúdo dinâmico -->
+            </div>
+            <div class="modal-footer">
+                <button id="verDetalhesBtn" class="btn-primary">Ver Detalhes Completos</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

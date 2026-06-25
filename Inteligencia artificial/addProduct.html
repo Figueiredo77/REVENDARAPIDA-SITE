@@ -1,0 +1,23 @@
+<form id="product-form">
+    <input type="text" id="product-name" placeholder="Nome do Produto" required>
+    <input type="number" id="product-value" placeholder="Valor do Produto" required>
+    <button type="submit">Cadastrar Produto</button>
+</form>
+
+<script>
+    const productForm = document.getElementById('product-form');
+    productForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('product-name').value;
+        const value = document.getElementById('product-value').value;
+
+        db.collection('products').add({
+            name: name,
+            value: value
+        }).then(() => {
+            console.log('Produto cadastrado com sucesso');
+        }).catch((error) => {
+            console.error('Erro ao cadastrar produto:', error);
+        });
+    });
+</script>

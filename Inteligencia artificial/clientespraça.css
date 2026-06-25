@@ -1,0 +1,977 @@
+/* clientespraça.css - Estilo para tela única sem scroll */
+
+/* Variáveis de cores e estilos */
+:root {
+  --primary: #1f7a8c;
+  --dark: #0a0a0a;
+  --light: #ffffff;
+  --accent: #293241;
+  --success: #293241;
+  --success2: transparent;
+  --danger: #dc3545;
+  --warning: #293241;
+  --gray: #6c757d;
+  --light-gray: #f8f9fa;
+  --border-radius: 8px;
+  --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --transition: all 0.3s ease;
+}
+
+/* Reset e configuração básica */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden; /* Impede o scroll global */
+}
+
+body {
+  font-family: "Afacad", sans-serif;
+  background-color: var(--light-gray);
+  color: #333;
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* HEADER ORIGINAL - MANTIDO EXATAMENTE COMO ESTÁ */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: var(--dark);
+  color: var(--light);
+  padding: 10px 20px;
+  box-shadow: var(--box-shadow);
+  height: 50px;
+  flex-shrink: 0; /* Evita que o header diminua */
+}
+
+header .logo {
+  font-size: 1.2rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-decoration: none;
+  margin-right: 20px;
+}
+
+header h1 {
+  font-size: 1rem;
+  color: var(--light);
+  margin: 0;
+  flex-grow: 1;
+  text-align: center;
+}
+
+header nav ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 10px;
+}
+
+header nav ul li a {
+  color: var(--light);
+  text-decoration: none;
+  padding: 5px 10px;
+  border-radius: var(--border-radius);
+  transition: var(--transition);
+  position: relative;
+}
+
+header nav ul li a::after {
+  content: "";
+  display: block;
+  width: 0;
+  height: 2px;
+  background: var(--accent);
+  transition: width 0.3s;
+  margin: auto;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+
+header nav ul li a:hover::after {
+  width: 100%;
+}
+
+header nav ul li a:hover {
+  color: var(--accent);
+}
+
+.logo-img {
+  max-width: 110px;
+  vertical-align: middle;
+  margin-right: 10px;
+}
+
+/* MAIN CONTENT - Ajustado para tela única */
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 2.8fr;
+  grid-template-rows: auto 1fr; /* Alterado para que a segunda linha ocupe o espaço restante */
+  gap: 15px;
+  padding: 15px;
+  overflow: hidden;
+  height: calc(100vh - 50px); /* Altura total menos o header */
+}
+h2 {
+  font-size: 20px;
+  background-color: #eeeeee;
+  border-radius: 2px;
+  color: #0a0a0a;
+  text-align: center;
+}
+h3 {
+  font-size: 15px;
+  font-style: italic;
+  background-color: #eeeeee;
+  border-radius: 2px;
+  color: #0a0a0a;
+}
+
+.kits-container {
+  grid-column: 2;
+  grid-row: 1;
+  background: var(--light);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: 15px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Ajuste principal para o container de produtos */
+.produtos-busca-container {
+  grid-column: 2;
+  grid-row: 2;
+  background: var(--light);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  min-height: 350px; /* Altura mínima garantida */
+  overflow: hidden; /* Mantém o overflow escondido no container principal */
+}
+
+/* Container do conteúdo rolável */
+.produtos-busca-content {
+  flex: 1; /* Ocupa todo o espaço disponível */
+  overflow-y: auto; /* Habilita scroll vertical quando necessário */
+  min-height: 0; /* Correção crucial para flexbox */
+  padding-right: 5px; /* Espaço para a barra de scroll */
+}
+
+/* Estilização da barra de scroll */
+.produtos-busca-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.produtos-busca-content::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.produtos-busca-content::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 10px;
+}
+
+.produtos-busca-content::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Mensagem quando não há produtos */
+#produtosEncontrados:empty::before {
+  content: "Nenhum produto encontrado";
+  color: var(--gray);
+  text-align: center;
+  padding: 20px;
+  font-style: italic;
+}
+
+/* Garantir que o scrollable-content ocupe todo o espaço disponível */
+.scrollable-content {
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 10px;
+  min-height: 0; /* Importante para flexbox em containers aninhados */
+}
+.clientes-list {
+  grid-column: 1;
+  grid-row: 1 / span 3; /* Faz a lista de clientes ocupar ambas as linhas */
+  background: var(--light);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: 15px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.clientes-list ul {
+  list-style-type: none;
+  padding: 0;
+  margin: 0;
+}
+.clientes-list li {
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.clientes-list::-webkit-scrollbar {
+  width: 8px;
+}
+.clientes-list::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+.clientes-list::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 10px;
+}
+.clientes-list::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+/* Seção de clientes com scroll interno */
+.clientes-content {
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+
+#clientesList {
+  list-style: none;
+}
+
+#clientesList li {
+  padding: 10px 15px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: var(--transition);
+}
+
+#clientesList li:hover {
+  background-color: #f9f9f9;
+}
+
+#clientesList li span[style*="color: green"] {
+  color: var(--success) !important;
+  font-weight: 600;
+}
+
+/* Seções com scroll interno */
+.scrollable-content {
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+
+/* clientespraça.css - Estilo aprimorado para produtos dos kits */
+
+/* ... (mantenha todo o CSS anterior até a seção de kits) ... */
+
+/* KITS CONTAINER - VERSÃO APRIMORADA */
+#kitsContent {
+  flex: 1;
+  overflow-y: auto;
+  padding: 5px;
+}
+
+.kit {
+  background-color: #fff;
+  border-radius: var(--border-radius);
+  padding: 15px;
+  margin-bottom: 15px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  border-left: 4px solid var(--accent);
+}
+
+.kit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eee;
+}
+
+.kit-title {
+  font-size: 1.1rem;
+  color: var(--dark);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kit-title i {
+  color: var(--accent);
+}
+
+.kit-meta {
+  font-size: 0.85rem;
+  color: var(--gray);
+  margin-top: 5px;
+}
+
+/* PRODUTOS DENTRO DOS KITS - ESTILO APRIMORADO */
+.produtos-container {
+  margin-top: 10px;
+}
+
+.produtos-list {
+  background: var(--light);
+  border-radius: var(--border-radius);
+  padding: 15px;
+  box-shadow: var(--box-shadow);
+  margin-bottom: 15px; /* Espaçamento abaixo */
+  overflow-y: auto; /* Habilita scroll se necessário */
+  max-height: 300px; /* Altura máxima para controle */
+}
+/* ADICIONE ESTE CÓDIGO AO SEU CSS EXISTENTE */
+
+.produtos-por-cliente {
+  grid-column: 3; /* Coluna 1 */
+  grid-row: 2; /* Linha 2 */
+  background: var(--light);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+}
+
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr); /* Duas colunas */
+  gap: 15px; /* Espaçamento entre os itens */
+  overflow-y: auto; /* Habilita scroll se necessário */
+  max-height: 300px; /* Ajuste a altura máxima se necessário */
+}
+
+.adicional-cliente {
+  background: #f9f9f9; /* Cor de fundo para cada cliente */
+  border-radius: var(--border-radius);
+  padding: 10px;
+  box-shadow: var(--box-shadow);
+}
+
+.adicional-cliente-nome {
+  font-weight: bold;
+  margin-bottom: 5px; /* Espaçamento abaixo do nome do cliente */
+}
+
+.lista-adicionais {
+  list-style: none;
+  padding-left: 0; /* Remove padding padrão */
+}
+
+.lista-adicionais li {
+  display: flex;
+  justify-content: space-between; /* Distribui o espaço entre nome e preço */
+  padding: 5px 0; /* Espaçamento vertical entre itens */
+  border-bottom: 1px solid #ddd; /* Linha de separação */
+}
+
+.lista-adicionais li:last-child {
+  border-bottom: none; /* Remove a linha do último item */
+}
+.produtos-por-cliente h2 {
+  font-size: 1rem;
+  margin-bottom: 10px;
+  color: var(--dark);
+}
+
+#produtosPorCliente {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 5px;
+}
+
+/* Estilo para cada cliente na seção de adicionais */
+.cliente-adicionais {
+  margin-bottom: 15px;
+}
+
+.cliente-adicionais-nome {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--primary);
+  margin-bottom: 5px;
+  padding-bottom: 3px;
+  border-bottom: 1px dashed #ddd;
+}
+
+/* Estilo para os itens de adicionais */
+.lista-adicionais {
+  list-style: none;
+  padding-left: 10px;
+}
+
+.lista-adicionais li {
+  font-size: 0.8rem; /* Fonte menor */
+  margin-bottom: 5px;
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.lista-adicionais li:last-child {
+  border-bottom: none;
+}
+
+.adicional-nome {
+  color: var(--dark);
+}
+
+.adicional-preco {
+  color: var(--success);
+  font-weight: 600;
+}
+
+/* Barra de scroll personalizada */
+#produtosPorCliente::-webkit-scrollbar {
+  width: 6px;
+}
+
+#produtosPorCliente::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+#produtosPorCliente::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 3px;
+}
+
+#produtosPorCliente::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Ajuste para mobile */
+@media (max-width: 768px) {
+  .produtos-por-cliente {
+    grid-row: 4;
+    max-height: 250px;
+  }
+
+  .lista-adicionais li {
+    font-size: 0.75rem;
+  }
+}
+
+.produtos-list li {
+  background-color: #f8f9fa;
+  border-radius: var(--border-radius);
+  padding: 12px;
+  transition: var(--transition);
+  display: grid;
+  grid-template-columns: auto 1fr auto auto auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.produtos-list li:hover {
+  background-color: #f1f3f5;
+  transform: translateX(3px);
+}
+
+.produto-info {
+  display: contents; /* Permite que os filhos participem do grid */
+}
+
+.produto-quantidade {
+  font-weight: 700;
+  color: var(--dark);
+  background-color: #e9ecef;
+  padding: 4px 8px;
+  border-radius: 12px;
+  text-align: center;
+  min-width: 30px;
+  font-size: 13px;
+}
+
+.produto-nome {
+  font-weight: 500;
+  color: var(--dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+
+.produto-preco {
+  text-align: right;
+  font-weight: 600;
+  color: var(--success);
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.produto-venda {
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--gray);
+  background-color: #e9ecef;
+  padding: 2px 6px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+.produto-venda-total {
+  text-align: right;
+  font-weight: 600;
+  color: var(--dark);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.fa-trash-alt {
+  color: var(--danger) !important;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 50%;
+  transition: var(--transition);
+}
+
+.fa-trash-alt:hover {
+  background-color: rgba(220, 53, 69, 0.1);
+  transform: scale(1.1);
+}
+
+/* TOTAL DO KIT - ESTILO APRIMORADO */
+.total-kit {
+  text-align: right;
+  font-weight: 700;
+  color: var(--dark);
+  margin-top: 15px;
+  padding-top: 10px;
+  border-top: 1px dashed #ddd;
+  font-size: 1.1rem;
+}
+
+.total-kit span {
+  color: var(--primary);
+}
+
+/* TOTAL EMPRESA - ESTILO APRIMORADO */
+.total-empresa {
+  text-align: right;
+  font-weight: 700;
+  color: var(--dark);
+  margin-top: 20px;
+  padding: 10px;
+  background-color: #f8f9fa;
+  border-radius: var(--border-radius);
+  border-left: 4px solid var(--primary);
+}
+
+.total-empresa span {
+  color: var(--primary);
+  font-size: 1.2rem;
+}
+/* ESTILOS PARA BOTÕES PRINCIPAIS */
+button {
+  background-color: var(--primary);
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  font-family: "Afacad", sans-serif;
+  font-size: 0.9rem;
+  transition: var(--transition);
+  margin: 5px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+button:hover {
+  background-color: #3a56d4;
+  transform: translateY(-2px);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+button i {
+  font-size: 1rem;
+}
+
+/* Botão específico para abrir o mapa */
+#abrirMapaButton {
+  background-color: var(--success);
+  margin-top: 15px;
+}
+
+#abrirMapaButton:hover {
+  background-color: #218838;
+}
+
+/* Botão de gerar PDF */
+#gerarTodosPDFButton {
+  background-color: var(--accent);
+}
+
+#gerarTodosPDFButton:hover {
+  background-color: #b89a7a;
+}
+
+/* Botão de atualizar */
+#atualizarClientesButton {
+  background-color: var(--warning);
+}
+
+#atualizarClientesButton:hover {
+  background-color: #e06c0d;
+}
+
+/* ESTILOS PARA BOTÕES NA LISTA DE CLIENTES */
+#clientesList li button {
+  background-color: var(--primary);
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: var(--transition);
+  margin-left: 10px;
+  white-space: nowrap;
+}
+
+#clientesList li button:hover {
+  background-color: #3a56d4;
+  transform: translateY(-1px);
+}
+
+#clientesList li input[type="text"] {
+  padding: 6px 12px;
+  border: 1px solid #ddd;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  margin-left: 10px;
+  width: 150px;
+  transition: var(--transition);
+}
+
+#clientesList li input[type="text"]:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(67, 97, 238, 0.2);
+}
+
+/* Estilo para os botões de ação */
+.action-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.action-buttons button {
+  flex: 1;
+}
+.excluir-cliente-btn {
+    background: none;
+    border: none;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 5px;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+}
+
+.excluir-cliente-btn:hover {
+    background-color: rgba(220, 53, 69, 0.1);
+    transform: scale(1.1);
+}
+
+.excluir-cliente-btn:active {
+    transform: scale(0.95);
+}
+
+/* Para garantir que o ícone fique centralizado */
+.excluir-cliente-btn i {
+    display: block;
+    line-height: 1;
+}
+
+/* RESPONSIVIDADE MOBILE */
+@media (max-width: 768px) {
+  main {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    height: auto;
+    overflow-y: auto;
+    padding: 18px;
+    display: inline;
+  }
+
+  .clientes-list,
+  .kits-container,
+  .produtos-busca-container {
+    grid-column: 2;
+    min-height: 300px;
+  }
+
+  .clientes-list {
+    grid-row: 1;
+    max-height: 100px; /* Altura máxima antes de aparecer o scroll */
+    overflow-y: auto; /* Habilita scroll vertical quando necessário */
+    width: 100%; /* Ocupa toda a largura disponível */
+    -webkit-overflow-scrolling: touch; /* Melhora a rolagem em dispositivos móveis */
+
+    /* Mantém o flexbox para alinhamento */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    /* Estilo do scrollbar (opcional) */
+    scrollbar-width: thin; /* Para Firefox */
+    scrollbar-color: var(--cor-primaria) var(--cor-fundo); /* Para Firefox */
+  }
+
+  /* Estilização do scrollbar para Chrome/Edge/Safari */
+  .clientes-list::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .clientes-list::-webkit-scrollbar-track {
+    background: var(--cor-fundo);
+  }
+
+  .clientes-list::-webkit-scrollbar-thumb {
+    background-color: var(--cor-primaria);
+    border-radius: 4px;
+  }
+
+  .kits-container {
+    grid-row: 2;
+  }
+
+  .produtos-busca-container {
+    grid-row: 3;
+  }
+
+  /* Header mobile */
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px;
+    text-align: center; /* Centraliza o texto no cabeçalho */
+  }
+
+  header .logo {
+    order: 1;
+    margin-top: -30px;
+    margin-bottom: -30px; /* Ajuste de margem */
+    width: auto; /* Remove a largura fixa */
+    display: block; /* Altera para block para centralizar */
+    margin-left: auto; /* Centraliza horizontalmente */
+    margin-right: auto; /* Centraliza horizontalmente */
+  }
+
+  header h1 {
+    order: 3;
+    width: 100%;
+    margin-top: 10px;
+    font-size: 0.8rem; /* Diminui o tamanho do título */
+  }
+
+  header nav {
+    order: 2;
+    width: 100%;
+  }
+
+  header nav ul {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* Ajuste dos produtos em kits */
+  .produtos-list li {
+    background-color: #f8f9fa; /* Cor de fundo dos produtos */
+    border-radius: var(--border-radius);
+    padding: 8px; /* Reduz o padding para deixar menor */
+    margin-bottom: 10px; /* Espaçamento entre os produtos */
+    font-size: 0.9rem; /* Diminuir o tamanho da fonte */
+    display: flex; /* Flexbox para melhor alinhamento */
+    flex-direction: column; /* Empilha os elementos verticalmente */
+    height: 1%; /* Garante que ocupe toda a altura disponível */
+  }
+
+  .produto-nome {
+    font-size: 0.9rem; /* Tamanho do texto dos detalhes */
+    white-space: nowrap; /* Mantém o nome em uma linha */
+    overflow: hidden; /* Esconde texto excedente */
+    text-overflow: ellipsis; /* Adiciona reticências para texto longo */
+    flex-grow: 1; /* Faz o nome ocupar o espaço disponível */
+    margin-left: 10px; /* Margem à direita para espaçamento */
+  }
+
+  /* Contêiner para detalhes do produto */
+  .detalhes-produto {
+    display: flex; /* Flexbox para alinhar os detalhes lado a lado */
+    justify-content: space-between; /* Distribui o espaço igualmente */
+    align-items: center; /* Centraliza verticalmente */
+    margin-top: 5px; /* Espaçamento acima dos detalhes */
+  }
+
+  .produto-preco,
+  .produto-venda,
+  .produto-venda-total {
+    font-size: 0.8rem; /* Tamanho do texto dos detalhes */
+    margin-right: 10px; /* Espaçamento à direita */
+  }
+
+  .fa-trash-alt {
+    font-size: 1rem; /* Ajusta o tamanho do ícone de remover */
+  }
+
+  /* Produtos encontrados em mobile */
+  #produtosEncontrados {
+    grid-template-columns: 1fr;
+  }
+
+  /* Botões em mobile */
+  button {
+    width: 50%;
+    margin: 5px 0;
+  }
+
+  .clientes-buttons {
+    display: flex;
+    gap: 8px; /* Espaço entre os botões */
+    width: 100%;
+    margin: 10px 0;
+    overflow-x: auto; /* Permite rolagem horizontal se necessário */
+    padding-bottom: 5px; /* Espaço para o scrollbar */
+  }
+
+  .clientes-buttons button {
+    flex: 1; /* Faz os botões crescerem igualmente */
+    min-width: max-content; /* Garante que o texto não quebre */
+    white-space: nowrap; /* Mantém o texto em uma linha */
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px; /* Espaço entre ícone e texto */
+  }
+
+  /* Estilo para rolagem horizontal (opcional) */
+  .clientes-buttons::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .clientes-buttons::-webkit-scrollbar-track {
+    background: #f1f1f1;
+  }
+
+  .clientes-buttons::-webkit-scrollbar-thumb {
+    background-color: #888;
+    border-radius: 2px;
+  }
+
+  #abrirMapaButton {
+    background-color: var(--success2);
+    color: var(--primary);
+    margin-top: 1px;
+  }
+
+  #gerarTodosPDFButton {
+    background-color: var(--success2);
+    color: var(--gray);
+    margin-top: 1px;
+  }
+  #atualizarClientesButton {
+    background-color: var(--success2);
+    color: var(--danger);
+    margin-top: 1px;
+  }
+  .total-empresa {
+    font-size: 0.1rem; /* Tamanho reduzido */
+  }
+  .quantidade-clientes {
+    font-size: 0.8rem; /* Tamanho reduzido */
+  }
+
+  /* Estilo para informações do cliente */
+  .cliente-info {
+    display: flex;
+    flex-direction: column; /* Altera para coluna */
+    align-items: center; /* Centraliza os itens */
+    margin-bottom: 10px; /* Espaçamento abaixo do nome */
+  }
+
+  .cliente-info h2 {
+    font-size: 1.2rem; /* Tamanho do texto do nome do cliente */
+    text-align: center; /* Centraliza o nome do cliente */
+  }
+
+
+  .ver-kits {
+    margin: 5px 0; /* Espaçamento em cima e embaixo do botão */
+  }
+  .pesquisar-produtos {
+    margin: 0 5px; /* Espaçamento lateral entre os botões */
+    padding: 10px; /* Padding para os botões */
+    flex-shrink: 0; /* Impede que os botões encolham */
+  }
+
+  /* Barra de pesquisa */
+  .barra-pesquisa {
+    flex-grow: 2; /* Permite que a barra de pesquisa ocupe o espaço disponível */
+    margin-left: 5px; /* Margem à esquerda para espaçamento */
+  }
+  h2 {
+    font-size: 15px;
+    text-align: center;
+  }
+}
+
+/* Animações */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.clientes-list,
+.kits-container,
+.produtos-busca-container {
+  animation: fadeIn 0.5s ease-out;
+}

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acerto da Praça | Revenda Rápida</title>
+    
+    <link rel="stylesheet" href="acerto.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.4.0/jspdf.umd.min.js"></script>
+    
+    <style>
+        /* Estilos adicionais para os novos campos */
+        .qtd-input {
+            width: 70px;
+            padding: 6px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+        
+        .qtd-input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(198, 172, 143, 0.15);
+        }
+        
+        .input-add {
+            background-color: #d1fae5;
+            color: var(--success);
+            border-color: var(--success);
+        }
+        
+        .input-dev {
+            background-color: #fee2e2;
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+        
+        .comissoes-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .comissao-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 1rem;
+            transition: var(--transition);
+            background: var(--bg-input);
+        }
+        
+        .comissao-input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(198, 172, 143, 0.15);
+            background: white;
+        }
+        
+        .badge-count {
+            background: var(--primary);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        @media (max-width: 768px) {
+            .comissoes-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay">
+        <div class="spinner"></div>
+        <p class="loading-text">Carregando dados do acerto...</p>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- Modal de Confirmação -->
+    <div id="modalConfirm" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-question-circle" style="color: var(--warning);"></i> Confirmar Ação</h3>
+                <button class="modal-close" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body" id="modalConfirmBody">
+                <p>Tem certeza que deseja finalizar o acerto?</p>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-white" id="btnCancelarModal">Cancelar</button>
+                <button class="btn btn-success" id="btnConfirmar">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Acerto da Praça</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Início</a></li>
+                <li><a href="praças.html">Praças</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="vendedores.html">Vendedores</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="content-area">
+        <!-- Cabeçalho da Página -->
+        <div class="page-header">
+            <div class="header-left">
+                <button id="btnVoltar" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Voltar</button>
+                <div>
+                    <h1>Acerto da Praça</h1>
+                    <p class="subtitle">Calcule os valores e realize o acerto com o vendedor</p>
+                </div>
+            </div>
+            <div class="header-right">
+<div class="btn-group" style="display: flex; gap: 8px;">
+    <button id="btnPDFCompleto" class="btn btn-white">
+        <i class="fas fa-file-pdf"></i> PDF Completo
+    </button>
+    <button id="btnPDFVendas" class="btn btn-white">
+        <i class="fas fa-chart-line"></i> Apenas Vendas
+    </button>
+</div>
+                <button id="btnFinalizarAcerto" class="btn btn-success"><i class="fas fa-check-circle"></i> Finalizar Acerto</button>
+            </div>
+        </div>
+
+        <!-- Grid Principal -->
+        <div class="summary-grid">
+            <!-- Card Informações da Praça -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-info-circle"></i> Informações da Praça</h3>
+                    <span id="badgeTipo" class="badge badge-success">Praça da Semana</span>
+                </div>
+                <div class="card-body">
+                    <div class="info-row">
+                        <span class="info-label"><i class="fas fa-map-marker-alt"></i> Cidade:</span>
+                        <span class="info-value" id="pracaCidade">Carregando...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label"><i class="fas fa-calendar-alt"></i> Período:</span>
+                        <span class="info-value" id="pracaPeriodo">--/--/---- a --/--/----</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label"><i class="fas fa-user"></i> Vendedor:</span>
+                        <span class="info-value" id="pracaVendedor">Carregando...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label"><i class="fas fa-tag"></i> Total Carga:</span>
+                        <span class="info-value highlight" id="totalCarga">R$ 0,00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Estatísticas Rápidas -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-pie"></i> Estatísticas</h3>
+                </div>
+                <div class="card-body">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Kits Vendidos</div>
+                            <div class="stat-value" id="totalKits">0</div>
+                            <div class="stat-detail">Total de vendas</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Clientes</div>
+                            <div class="stat-value" id="totalClientes">0</div>
+                            <div class="stat-detail">Atendidos</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Produtos</div>
+                            <div class="stat-value" id="totalProdutos">0</div>
+                            <div class="stat-detail">Na carga</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+<!-- Adicione após o card de informações da praça -->
+<div class="card">
+    <div class="card-header">
+        <h3><i class="fas fa-wallet"></i> Conta Corrente do Vendedor</h3>
+    </div>
+    <div class="card-body">
+        <div class="saldo-container" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <span class="info-label">Saldo Atual:</span>
+                <span class="info-value highlight" id="saldoVendedor">Carregando...</span>
+            </div>
+            <button id="btnVerExtrato" class="btn btn-outline" style="font-size: 0.85rem;">
+                <i class="fas fa-history"></i> Ver Extrato
+            </button>
+        </div>
+        <p class="hint-text" style="margin-top: 10px; color: var(--text-light);">
+            <i class="fas fa-info-circle"></i> Saldo negativo indica que o vendedor tem créditos futuros. Saldo positivo indica débitos pendentes.
+        </p>
+    </div>
+</div>
+<!-- Modal de Extrato -->
+<div id="modalExtrato" class="modal-overlay">
+    <div class="modal-content" style="max-width: 600px;">
+        <div class="modal-header">
+            <h3><i class="fas fa-history"></i> Extrato do Vendedor</h3>
+            <button class="modal-close" id="closeExtratoModal">&times;</button>
+        </div>
+        <div class="modal-body" style="max-height: 400px; overflow-y: auto;">
+            <div id="extratoList">
+                <!-- Preenchido via JavaScript -->
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-white" id="btnFecharExtrato">Fechar</button>
+        </div>
+    </div>
+</div>
+        <!-- Card de Configuração de Comissões -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-percent"></i> Configuração de Comissões</h3>
+                <button id="btnAplicarComissao" class="btn btn-primary">
+                    <i class="fas fa-sync-alt"></i> Aplicar
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="comissoes-grid">
+                    <div>
+                        <label style="display: block; margin-bottom: 8px; color: var(--text-muted);">
+                            <i class="fas fa-building"></i> Comissão da Empresa (%)
+                        </label>
+                        <input type="number" id="comissaoEmpresa" class="comissao-input" 
+                               value="30" min="0" max="100" step="0.1">
+                        <small style="color: var(--text-light); margin-top: 4px; display: block;">
+                            Percentual sobre o total bruto
+                        </small>
+                    </div>
+                    <div>
+                        <label style="display: block; margin-bottom: 8px; color: var(--text-muted);">
+                            <i class="fas fa-user-tie"></i> Comissão do Vendedor (%)
+                        </label>
+                        <input type="number" id="comissaoVendedor" class="comissao-input" 
+                               value="40" min="0" max="100" step="0.1">
+                        <small style="color: var(--text-light); margin-top: 4px; display: block;">
+                            Percentual sobre o valor restante
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabela de Produtos com Controle de Estoque -->
+<div class="card">
+    <div class="card-header">
+        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <h3><i class="fas fa-boxes"></i> Controle de Produtos</h3>
+            
+            <!-- Botões de Filtro -->
+            <div class="filter-buttons" style="display: flex; gap: 8px;">
+                <button id="filtroTodos" class="btn btn-sm btn-filter active" style="background: var(--primary); color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; border: none;">
+                    <i class="fas fa-list"></i> Todos
+                </button>
+                <button id="filtroVendidos" class="btn btn-sm btn-filter" style="background: var(--bg-input); color: var(--text-muted); padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; border: 1px solid var(--border-color);">
+                    <i class="fas fa-check-circle"></i> Vendidos
+                </button>
+                <button id="filtroAdicional" class="btn btn-sm btn-filter" style="background: var(--bg-input); color: var(--text-muted); padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; border: 1px solid var(--border-color);">
+                    <i class="fas fa-plus-circle"></i> Adicional
+                </button>
+            </div>
+            
+            <button id="btnDevolucaoTotal" class="btn btn-warning" style="background: var(--warning); color: white; padding: 6px 12px; font-size: 0.85rem;">
+                <i class="fas fa-undo-alt"></i> Devolução Total
+            </button>
+        </div>
+        <span class="badge-count" id="totalItensCarga">0</span>
+    </div>
+    <div class="card-body">
+                <div class="table-responsive">
+                    <table class="produtos-table">
+                        <thead>
+                            <tr>
+                                <th>Produto</th>
+                                <th class="text-center">Qtd</th>
+                                <th class="text-center">Adic.</th>
+                                <th class="text-center">Dev.</th>
+                                <th class="text-center">Venda</th>
+                                <th class="text-right">Preço</th>
+                                <th class="text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="produtosTableBody">
+                            <!-- Preenchido via JavaScript -->
+                        </tbody>
+                    </table>
+                    <div id="emptyState" class="empty-state" style="display: none;">
+                        <i class="fas fa-box-open"></i>
+                        <p>Nenhum produto encontrado</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid de Cálculos e Depósitos -->
+        <div class="summary-grid">
+            <!-- Card de Cálculos -->
+<!-- Card de Cálculos -->
+<div class="card">
+    <div class="card-header">
+        <h3><i class="fas fa-calculator"></i> Cálculos do Acerto</h3>
+    </div>
+    <div class="card-body">
+        <div class="calculos-container">
+            <!-- 1. Total Bruto -->
+            <div class="calculo-row">
+                <span class="calculo-label"><i class="fas fa-dollar-sign"></i> Total Bruto de Vendas:</span>
+                <span class="calculo-value" id="totalBrutoVendas">R$ 0,00</span>
+            </div>
+            
+            <!-- 2. Comissão da Cliente -->
+            <div class="calculo-row">
+                <span class="calculo-label"><i class="fas fa-percent"></i> Comissão da Cliente:</span>
+                <span class="calculo-value" id="comissaoEmpresaEl">R$ 0,00</span>
+            </div>
+            
+            <!-- 3. Valor para Compra -->
+            <div class="calculo-row">
+                <span class="calculo-label"><i class="fas fa-shopping-cart"></i> Valor para Compra:</span>
+                <span class="calculo-value" id="valorCompra">R$ 0,00</span>
+            </div>
+            
+            <!-- 4. Produtos Sem Comissão -->
+            <div class="calculo-row">
+                <span class="calculo-label"><i class="fas fa-tag"></i> Total Produtos S/ Comissão:</span>
+                <span class="calculo-value" id="totalBrutoVendasSemComissao">R$ 0,00</span>
+            </div>
+            
+            <!-- 5. SOMA (Valor para Compra + Produtos S/ Comissão) - NOVO -->
+            <div class="calculo-row" style="background: #f0f9ff; border-radius: 6px; padding: 8px 0; margin: 5px 0;">
+                <span class="calculo-label" style="font-weight: 700; color: var(--info);">
+                    <i class="fas fa-plus-circle"></i> Total Base (Compra + S/Comissão):
+                </span>
+                <span class="calculo-value" style="font-weight: 700; color: var(--info);" id="totalBaseSoma">R$ 0,00</span>
+            </div>
+            
+            <!-- Separador visual -->
+            <div class="calculo-row" style="border-bottom: 1px dashed var(--border-color); margin: 5px 0;"></div>
+            
+            <!-- 6. Comissão do Vendedor -->
+            <div class="calculo-row">
+                <span class="calculo-label"><i class="fas fa-user-tie"></i> Comissão do Vendedor:</span>
+                <span class="calculo-value" id="comissaoVendedorEl">R$ 0,00</span>
+            </div>
+            
+            <!-- 7. TOTAL EMPRESA -->
+            <div class="calculo-row total">
+                <span class="calculo-label"><i class="fas fa-arrow-right"></i> TOTAL EMPRESA:</span>
+                <span class="calculo-value total" id="totalLiquido">R$ 0,00</span>
+            </div>
+            
+            <!-- 8. Comparativo visual - NOVO -->
+            <div style="margin-top: 15px; padding: 10px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 5px;">
+                    <span>Total Base (antes da comissão):</span>
+                    <span id="totalBaseDisplay">R$ 0,00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 5px;">
+                    <span>Comissão do Vendedor:</span>
+                    <span id="comissaoDisplay">R$ 0,00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1rem; color: var(--primary-dark); border-top: 1px solid var(--border-color); padding-top: 8px; margin-top: 5px;">
+                    <span>Empresa Recebe:</span>
+                    <span id="empresaRecebeDisplay">R$ 0,00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+            <!-- Card de Depósitos e Histórico -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-money-bill-wave"></i> Depósitos Realizados</h3>
+                </div>
+                <div class="card-body">
+                    <div class="depositos-container">
+                        <div class="deposito-input-group">
+                            <input type="number" id="depositoInput" class="deposito-input" 
+                                   placeholder="Valor do depósito" step="0.01" min="0">
+                            <button id="btnAddDeposito" class="btn-add-deposito" title="Adicionar depósito">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="info-row">
+                            <span class="info-label">Total Depositado:</span>
+                            <span class="info-value" id="totalDepositado">R$ 0,00</span>
+                        </div>
+                        
+                        <div class="info-row">
+                            <span class="info-label">Saldo Restante:</span>
+                            <span class="info-value highlight" id="empresaAReceber">R$ 0,00</span>
+                        </div>
+                        
+                        <h4 style="margin: 16px 0 8px; color: var(--text-muted); font-size: 0.9rem;">
+                            <i class="fas fa-history"></i> Histórico de Depósitos
+                        </h4>
+                        
+                        <ul class="historico-list" id="historicoList">
+                            <li class="historico-item" style="justify-content: center; color: var(--text-muted);">
+                                Nenhum depósito registrado
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card de Distribuição dos Valores -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-chart-pie"></i> Distribuição dos Valores</h3>
+            </div>
+            <div class="card-body">
+                <div class="distribuicao-grid">
+                    <div class="distribuicao-card empresa">
+                        <div class="distribuicao-label">VALOR DA EMPRESA</div>
+                        <div class="distribuicao-valor empresa" id="valorEmpresa">R$ 0,00</div>
+                        <div class="distribuicao-desc">Total líquido após comissões</div>
+                    </div>
+                    <div class="distribuicao-card vendedor">
+                        <div class="distribuicao-label">COMISSÃO DO VENDEDOR</div>
+                        <div class="distribuicao-valor vendedor" id="valorVendedor">R$ 0,00</div>
+                        <div class="distribuicao-desc">Comissão sobre as vendas</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module" src="acerto.js"></script>
+</body>
+</html>

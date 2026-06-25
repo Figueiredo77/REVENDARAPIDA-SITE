@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Painel - Revenda Rápida</title>
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" />
+    <!-- Tipo module para importar seus módulos Firebase -->
+    <script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+    <div class="background-image"></div>
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img" />
+        </a>
+        <nav>
+            <ul>
+                <li><a href="vendedores.html">Vendedores</a></li>
+                <li><a href="clientes.html">Clientes</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="praças.html">Praças de Distribuição</a></li>
+            </ul>
+        </nav>
+        <button id="logoutButton">Sair</button>
+    </header>
+
+    <main>
+        <section id="empresaInfo">
+            <p id="empresaNome">Carregando...</p>
+        </section>
+
+        <div class="dashboard-grid">
+            <!-- Seção de Praças da Semana -->
+            <section id="pracas-container" class="details-container">
+                <h3>Praças da Semana</h3>
+                <div id="pracasList" class="cards-container">
+                    <!-- Os cards serão inseridos aqui via JavaScript -->
+                </div>
+            </section>
+
+            <!-- Seção de Cobranças da Semana -->
+            <section id="cobrancas-container" class="details-container">
+                <h3>Cobranças da Semana</h3>
+                <div id="cobrancasList" class="cards-container">
+                    <!-- Os cards serão inseridos aqui via JavaScript -->
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Modal para detalhes -->
+    <div id="detailsModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modalTitle">Detalhes</h2>
+            <div id="modalBody">
+                <!-- Conteúdo do modal será inserido aqui -->
+            </div>
+            <button id="verDetalhesBtn" class="btn-detalhes">Ver Detalhes</button>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,120 @@
+/* Reset de margem e padding */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Estilização do corpo */
+body {
+    font-family: "Afacad Flux", serif; /* Usando a fonte que você especificou */
+    background-image: url('./REVENDA1.jpg'); /* Imagem de fundo */
+    background-size: cover; /* Cobre toda a tela */
+    background-position: center; /* Centraliza a imagem */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start; /* Alinha o conteúdo à esquerda */
+    justify-content: center; /* Centraliza verticalmente */
+    height: 100vh; /* Ocupa toda a altura da tela */
+    padding-left: 94px; /* Espaço à esquerda */
+}
+
+/* Estilização do formulário */
+main {
+    background-color: rgba(21, 21, 21, 0.8); /* Fundo escuro com transparência */
+    border-radius: 10px; /* Bordas arredondadas */
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5); /* Sombra mais intensa */
+    padding: 30px; /* Preenchimento interno */
+    width: 80%; /* Largura do contêiner */
+    max-width: 410px; /* Largura máxima do formulário */
+    margin-left: 60px; /* Espaçamento à esquerda do formulário */
+}
+
+/* Estilização do subtítulo do formulário */
+h2 {
+    font-size: 30px;
+    color: #c1c1c1; /* Cor vibrante */
+    margin-bottom: 10px;
+}
+
+/* Estilização dos campos de entrada */
+input[type="email"] {
+    width: 100%; /* Largura total */
+    padding: 12px; /* Espaçamento interno */
+    margin-bottom: 20px; /* Espaçamento entre os campos */
+    border: 1px solid #444; /* Borda mais escura */
+    border-radius: 6px; /* Bordas arredondadas */
+    transition: border-color 0.3s; /* Efeito de transição na borda */
+    background-color: rgba(255, 255, 255, 0.1); /* Fundo semi-transparente */
+    color: white; /* Texto claro */
+}
+
+/* Efeito de foco nos campos de entrada */
+input[type="email"]:focus {
+    border-color: #c1c1c1; /* Cor vibrante ao focar */
+    outline: none; /* Remove o contorno padrão */
+}
+
+/* Estilização do botão */
+button {
+    background-color: #2c2b2b; /* Cor de fundo do botão */
+    color: rgb(21, 21, 21); /* Texto escuro */
+    border: none; /* Sem borda */
+    padding: 12px; /* Espaçamento interno */
+    border-radius: 6px; /* Bordas arredondadas */
+    cursor: pointer; /* Muda o cursor para indicar que é clicável */
+    width: 100%; /* Largura total */
+    font-weight: bold; /* Texto em negrito */
+    transition: background-color 0.3s; /* Efeito de transição ao passar o mouse */
+}
+
+button:hover {
+    background-color: #c1c1c1; /* Cor vibrante ao passar o mouse */
+}
+
+/* Estilização da mensagem de sucesso */
+#message {
+    margin-top: 10px; /* Espaçamento acima */
+    font-weight: bold; /* Negrito */
+    color: green; /* Cor verde para mensagens de sucesso */
+}
+
+/* Estilização dos links */
+p a {
+    color: #c1c1c1; /* Cor do link */
+    text-decoration: none; /* Remove o sublinhado */
+    font-weight: 500; /* Levemente mais escuro */
+    transition: color 0.3s ease, text-shadow 0.3s ease; /* Transição suave para cor e sombra */
+}
+
+p a:hover {
+    text-decoration: underline; /* Sublinha ao passar o mouse */
+    color: #c1c1c1; /* Cor ao passar o mouse */
+}
+
+/* Consultas de mídia para responsividade */
+@media (max-width: 768px) {
+    h1 {
+        font-size: 20px; /* Tamanho do título menor em telas menores */
+    }
+
+    main {
+        padding: 20px; /* Menos preenchimento em telas menores */
+    }
+
+    input[type="email"],
+    button {
+        padding: 10px; /* Menos preenchimento para campos menores */
+    }
+}
+
+@media (max-width: 480px) {
+    h1 {
+        font-size: 18px; /* Tamanho do título ainda menor em telas pequenas */
+    }
+
+    main {
+        max-width: 90%; /* Aumenta a largura máxima em telas pequenas */
+        margin-left: 20px; /* Ajusta o espaço à esquerda em telas pequenas */
+    }
+}

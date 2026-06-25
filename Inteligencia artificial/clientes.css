@@ -1,0 +1,292 @@
+        /* Reset de estilo */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Configurações gerais do corpo */
+        body {
+            font-family: "Afacad Flux", serif;
+            background-color: #141414;
+            color: #fff;
+            line-height: 1.6;
+        }
+
+        /* Cabeçalho */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #0a0a0a;
+            color: #ffffff;
+            padding: 10px 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            height: 50px;
+            margin-bottom: 20px;
+        }
+
+        header .logo {
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #c6ac8f;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+
+        header h1 {
+            font-size: 1rem;
+            font-weight: normal;
+            color: #ffffff;
+            margin: 0;
+            flex-grow: 1;
+            text-align: center;
+        }
+
+        header nav ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            gap: 10px;
+        }
+
+        header nav ul li a {
+            color: #ffffff;
+            text-decoration: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background-color 0.3s, color 0.3s;
+            position: relative;
+        }
+
+        header nav ul li a::after {
+            content: '';
+            display: block;
+            width: 0;
+            height: 2px;
+            background: #c6ac8f;
+            transition: width 0.3s;
+            margin: auto;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+        }
+
+        header nav ul li a:hover::after {
+            width: 100%;
+        }
+
+        header nav ul li a:hover {
+            color: #c6ac8f;
+        }
+
+        .logo-img {
+            max-width: 110px;
+            vertical-align: middle;
+            margin-right: 10px;
+        }
+
+        nav ul li {
+            display: inline;
+            margin-right: 15px;
+        }
+
+        nav a:hover {
+            color: #c6ac8f;
+        }
+
+        nav ul {
+            list-style-type: none;
+            display: flex;
+            gap: 20px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: bold;
+            transition: color 0.3s;
+        }
+
+        nav a:hover {
+            color: #c6ac8f;
+        }
+
+        /* Container principal */
+        main {
+            display: flex;
+            padding: 20px;
+        }
+
+        /* Seção de filtro de vendedores */
+        .filtro-section {
+            width: 300px;
+            /* Largura fixa para a seção de filtro */
+            margin-right: 20px;
+            /* Espaço entre o filtro e a lista de clientes */
+        }
+
+        /* Seção de clientes */
+        .clientes-section {
+            flex: 1;
+            /* Permite que a seção de clientes ocupe o espaço restante */
+        }
+
+        /* Listagem de clientes */
+        .list-container {
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            display: grid;
+            /* Usar grid para organizar os clientes */
+            grid-template-columns: repeat(2, 1fr);
+            /* 2 colunas */
+            gap: 10px;
+            /* Espaço entre os itens */
+            max-height: 400px;
+            /* Altura máxima para a lista */
+            overflow-y: auto;
+            /* Permitir rolagem se necessário */
+        }
+
+        .clientes-list {
+            list-style: none;
+            padding: 0;
+            display: contents;
+            /* Permite que os itens sejam renderizados diretamente no grid */
+        }
+
+        .cliente-item {
+            color: #0a0a0a;
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.3s;
+        }
+
+        .cliente-item:hover {
+            background-color: #999999;
+        }
+
+        /* Seção de detalhes do cliente */
+        #clienteDetalhes {
+            flex: 2;
+            /* Permite que a seção de detalhes ocupe o espaço restante */
+            background-color: #1e1e2f;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            display: none;
+            /* Inicialmente oculto */
+        }
+
+        h2 {
+            margin-bottom: 10px;
+            border-bottom: 2px solid #c6ac8f;
+        }
+
+        button {
+            background-color: transparent;
+            color: #000;
+            border: 1px solid #c6ac8f;
+            padding: 5px 10px;
+            font-size: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #c6ac8f;
+            transform: scale(1.05);
+        }
+
+        button:active {
+            background-color: #b30000;
+            transform: scale(0.98);
+        }
+
+        .numero-sequencial {
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        select,
+        input[type="text"] {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        #mensagemNenhumCliente {
+            font-size: 20px;
+            color: #ff0000;
+            animation: mensagemLoop 1.5s ease-in-out infinite;
+        }
+
+        @keyframes mensagemLoop {
+            0% {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+
+            50% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateX(10px);
+            }
+        }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            main {
+                flex-direction: column;
+                /* Muda para coluna em telas menores */
+            }
+                .logo-img {
+        margin-top: -20px;
+        margin-bottom: -25px;
+    }
+
+    header {
+        flex-wrap: wrap;
+        height: auto;
+        justify-content: center;
+    }
+    header nav {
+        width: 100%;
+    }
+
+            .filtro-section,
+            .clientes-section,
+            #clienteDetalhes {
+                margin-right: 0;
+                /* Remove a margem direita */
+                width: 100%;
+                /* Garante que ocupem toda a largura */
+                margin-bottom: 20px;
+                /* Espaço entre as seções */
+            }
+
+            .list-container {
+                grid-template-columns: 1fr;
+                /* Uma coluna em telas menores */
+            }
+        }

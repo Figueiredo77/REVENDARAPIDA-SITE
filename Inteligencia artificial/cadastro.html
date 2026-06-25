@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastrar - Revenda Rápida</title>
+    <link rel="stylesheet" href="cadastro.css">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <main>
+        <form id="signupForm">
+            <h2>Crie sua conta</h2> <!-- Adicionando um título para o formulário -->
+            <input type="email" id="email" placeholder="Digite seu e-mail" required>
+
+            <input type="password" id="password" placeholder="Digite sua senha" required>
+
+            <input type="text" id="nome" placeholder="Digite o nome da empresa" required>
+
+            <button type="submit">Cadastrar</button>
+
+            <p id="error-message" style="color: red;"></p>
+        </form>
+
+        <p>
+            <a href="index.html">Já tem uma conta? Faça login</a>
+        </p>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import { collection, doc, setDoc } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+        import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+
+        // Lida com o formulário de cadastro
+        document.getElementById('signupForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const nome = document.getElementById('nome').value;
+
+            try {
+                // Cria o usuário
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                // Adiciona os dados da empresa no Firestore
+                await setDoc(doc(db, 'empresas', user.uid), {
+                    nome: nome,
+                    email: email,
+                    licencaAtiva: true,
+                    plano: "Plano Padrão", // Exemplo de plano
+                    dataDeExpiracao: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString() // Um ano a partir de agora
+                });
+
+                // Redireciona para a página de login ou dashboard
+                window.location.href = 'index.html';
+            } catch (error) {
+                document.getElementById('error-message').textContent = "Erro: " + error.message;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes do Cliente</title>
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="clientes.css">
+</head>
+
+<body>
+    <header>
+        <h1>Detalhes do Cliente</h1>
+    </header>
+
+    <main>
+        <section id="detalhesCliente">
+            <!-- As informações do cliente serão preenchidas aqui -->
+        </section>
+        <button id="fecharPainel">Fechar</button>
+    </main>
+
+    <script>
+        // Função para obter os parâmetros da URL
+        function getUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            return {
+                nome: params.get('nome'),
+                cpf: params.get('cpf'),
+                datadenasc: params.get('datadenasc'),
+                rg: params.get('rg'),
+            };
+        }
+
+        // Função para exibir os detalhes do cliente
+        function exibirDetalhes() {
+            const cliente = getUrlParams();
+            const detalhesCliente = document.getElementById('detalhesCliente');
+            detalhesCliente.innerHTML = `
+                <h3>Dados Pessoais</h3>
+                <p><strong>Nome:</strong> ${cliente.nome}</p>
+                <p><strong>CPF:</strong> ${cliente.cpf}</p>
+                <p><strong>Data de Nascimento:</strong> ${cliente.datadenasc}</p>
+                <p><strong>RG:</strong> ${cliente.rg || "Não informado"}</p>
+            `;
+        }
+
+        // Chama a função para exibir os detalhes na carga da página
+        exibirDetalhes();
+
+        document.getElementById('fecharPainel').addEventListener('click', () => {
+            window.close(); // Fecha a aba (se permitido pelo navegador)
+        });
+    </script>
+</body>
+
+</html>

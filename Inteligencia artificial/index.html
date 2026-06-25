@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - Revenda Rápida</title>
+    <link rel="stylesheet" href="login.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+    <main>
+        <form id="loginForm">
+            <h2>Bem Vindo</h2>
+            <input type="email" id="email" placeholder="Digite seu e-mail" required />
+
+            <div class="password-container">
+                <input type="password" id="password" placeholder="Digite sua senha" required />
+                <button type="button" id="togglePassword" class="toggle-password" aria-label="Mostrar ou ocultar senha">
+                    <svg id="toggleIcon" class="icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 4.5C7.30558 4.5 3.25 8.28125 1.5 12C3.25 15.7188 7.30558 19.5 12 19.5C16.6944 19.5 20.75 15.7188 22.5 12C20.75 8.28125 16.6944 4.5 12 4.5ZM12 17.25C9.23438 17.25 6.75 14.7656 6.75 12C6.75 9.23438 9.23438 6.75 12 6.75C14.7656 6.75 17.25 9.23438 17.25 12C17.25 14.7656 14.7656 17.25 12 17.25ZM12 9C10.3516 9 9 10.3516 9 12C9 13.6484 10.3516 15 12 15C13.6484 15 15 13.6484 15 12C15 10.3516 13.6484 9 12 9Z" />
+                    </svg>
+                </button>
+            </div>
+            <button type="submit">Entrar</button>
+            <p id="error-message" style="color: red;"></p>
+        </form>
+
+        <p class="links">
+            <a href="cadastro.html">Criar conta</a> |
+            <a href="recuperar_senha.html">Esqueci minha senha</a>
+        </p>
+    </main>
+
+    <div id="loadingOverlay" style="display: none;">
+        <div class="loader"></div>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import {
+            signInWithEmailAndPassword,
+            setPersistence,
+            browserLocalPersistence,
+        } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import {
+            doc,
+            getDoc,
+        } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        // Define a persistência de autenticação
+        setPersistence(auth, browserLocalPersistence)
+            .then(() => {
+                document.getElementById("loginForm").addEventListener("submit", async function (event) {
+                    event.preventDefault();
+
+                    const email = document.getElementById("email").value;
+                    const password = document.getElementById("password").value;
+
+                    // Exibir o overlay de carregamento
+                    document.getElementById("loadingOverlay").style.display = 'flex';
+
+                    try {
+                        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                        const user = userCredential.user;
+                        await verificarLicencaAtiva(user.uid);
+                    } catch (error) {
+                        let errorMessage = "Erro ao fazer login: " + error.message;
+
+                        // Mensagem específica para erro de senha
+                        if (error.code === 'auth/wrong-password') {
+                            errorMessage = "Senha incorreta. Verifique sua senha e tente novamente.";
+                        } else if (error.code === 'auth/user-not-found') {
+                            errorMessage = "Usuário não encontrado. Verifique seu e-mail ou crie uma conta.";
+                        } else if (error.code === 'auth/invalid-email') {
+                            errorMessage = "E-mail inválido. Verifique se está correto.";
+                        } else if (error.code === 'auth/invalid-login-credentials') {
+                            errorMessage = "Credenciais de login inválidas. Verifique seu e-mail e senha.";
+                        }
+
+                        document.getElementById("error-message").textContent = errorMessage;
+                    } finally {
+                        // Ocultar o overlay de carregamento
+                        document.getElementById("loadingOverlay").style.display = 'none';
+                    }
+                });
+            })
+            .catch((error) => {
+                console.error("Erro ao definir persistência:", error);
+            });
+
+        async function verificarLicencaAtiva(userId) {
+            const empresaRef = doc(db, "empresas", userId);
+            const docSnap = await getDoc(empresaRef);
+
+            if (docSnap.exists()) {
+                const empresaData = docSnap.data();
+                if (empresaData.licencaAtiva) {
+                    window.location.href = "dashboard.html";
+                } else {
+                    document.getElementById("error-message").textContent =
+                        "Licença expirada ou inválida. Entre em contato com o suporte.";
+                }
+            } else {
+                document.getElementById("error-message").textContent =
+                    "Você não possui uma conta. Crie uma conta para continuar.";
+            }
+        }
+
+        document.getElementById("togglePassword").addEventListener("click", function () {
+            const passwordField = document.getElementById("password");
+            const toggleIcon = document.getElementById("toggleIcon");
+            const isPasswordVisible = passwordField.getAttribute("type") === "password";
+
+            passwordField.setAttribute("type", isPasswordVisible ? "text" : "password");
+
+            toggleIcon.innerHTML = isPasswordVisible
+                ? '<path d="M12 4.5C7.30558 4.5 3.25 8.28125 1.5 12C3.25 15.7188 7.30558 19.5 12 19.5C16.6944 19.5 20.75 15.7188 22.5 12C20.75 8.28125 16.6944 4.5 12 4.5ZM12 17.25C9.23438 17.25 6.75 14.7656 6.75 12C6.75 9.23438 9.23438 6.75 12 6.75C14.7656 6.75 17.25 9.23438 17.25 12C17.25 14.7656 14.7656 17.25 12 17.25ZM12 9C10.3516 9 9 10.3516 9 12C9 13.6484 10.3516 15 12 15C13.6484 15 15 13.6484 15 12C15 10.3516 13.6484 9 12 9Z"/>' // Olho aberto
+                : '<path d="M12 3C5.925 3 1 8 1 12s4.925 9 11 9 11-4.925 11-9-4.925-9-11-9zm0 16c-4.418 0-8-3.582-8-8s3.582-8 8-8 8 3.582 8 8-3.582 8-8 8zm-2-4.292L14 12l-4-4.292V10H7v4h5v1.708z"/>'; // Olho fechado
+        });
+    </script>
+</body>
+</html>

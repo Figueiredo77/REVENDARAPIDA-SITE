@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Clientes | Revenda Rápida</title>
+    
+    <link rel="stylesheet" href="clientespraça.css">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+    <div id="loadingOverlay" class="modal-overlay" style="z-index: 10000; flex-direction: column; color: white;">
+        <div class="spinner" style="border-color: white; border-top-color: var(--primary);"></div>
+        <p style="margin-top: 15px; font-weight: 500;">Carregando...</p>
+    </div>
+    <div id="toastContainer" style="position: fixed; top: 20px; right: 20px; z-index: 11000;"></div>
+
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Gerenciar Clientes</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Inicio</a></li>
+                <li><a href="praças.html">Praças de distribuição</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="vendedores.html">Vendedores</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="main-layout">
+        
+        <aside class="sidebar-lista" id="sidebarLista">
+            <div class="sidebar-header">
+                <div class="header-row">
+                    <button class="btn-icon-soft mobile-only" id="backToPracaBtn">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h2>Clientes <span id="totalClientesBadge" class="badge">0</span></h2>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn-icon-soft" id="btnMapaClientes" title="Mapa de Clientes"><i class="fas fa-map-marked-alt"></i></button>
+                        <button class="btn-icon-soft" id="btnVerificarIncompletos" title="Verificar clientes com cadastro incompleto" style="background: #f97316; color: white;">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </button>
+                        <button class="btn-icon-soft" id="btnReports" title="Ver Relatórios" style="display: none;">
+                            <i class="fas fa-chart-bar"></i>
+                        </button>
+                        <button class="btn-icon-soft" id="addClientBtn" title="Novo Cliente">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="search-bar">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="filterClientInput" placeholder="Buscar cliente...">
+                </div>
+                
+                <div class="filter-bar" style="padding: 0 5px 10px; border-bottom: 1px solid var(--border-color);">
+                    <select id="filterClientStatus" class="select-filter" style="width: 100%; padding: 8px; border-radius: var(--radius); border: 1px solid var(--border-color); background: var(--bg-input);">
+                        <option value="all">Todos os Clientes</option>
+                        <option value="pending" selected>Pendentes</option>
+                        <option value="attended">Atendidos</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div id="clientesList" class="clientes-list"></div>
+        </aside>
+
+        <section class="workspace" id="workspace">
+            <div id="emptyState" class="empty-state">
+                <i class="fas fa-box-open"></i>
+                <p>Selecione um cliente para ver o kit.</p>
+            </div>
+
+            <div id="clientDetailsPanel" class="details-panel" style="display: none;">
+                
+                <div class="workspace-header">
+                    <div class="client-main-info">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%; flex-wrap: wrap; gap: 10px;">
+                            <h2 id="clientNameDisplay">Nome do Cliente</h2>
+                            
+                            <div class="header-actions" style="display: flex; align-items: center; gap: 15px;">
+                                
+                                <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text-muted); font-weight: 600; background: var(--bg-body); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border-color);">
+                                    <input type="checkbox" id="filtroSomenteVendidos" style="width: 16px; height: 16px; accent-color: var(--primary);">
+                                    PDF só c/ Vendidos
+                                </label>
+
+                                <button class="btn-icon-soft" id="btnEditClient" title="Editar Dados do Cliente">
+                                    <i class="fas fa-user-edit"></i>
+                                </button>
+
+                                <button class="btn-icon-soft" id="btnReceipt" title="Baixar PDF"><i class="fas fa-file-invoice"></i></button>
+                                <button class="btn-icon-soft danger" id="btnDeleteClient" title="Excluir Cliente"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; flex-wrap: wrap; gap: 15px; margin-top: 10px;">
+                            <p class="kit-date-info">
+                                <i class="far fa-clock"></i> Início: <span id="kitStartDate">--/--/----</span>
+                            </p>
+                            
+                            <div class="date-edit-box" style="display: flex; align-items: center; gap: 5px; font-size: 0.9rem; color: var(--text-muted);">
+                                <i class="far fa-calendar-check"></i> 
+                                <span>Acerto:</span>
+                                <input type="date" id="clientDataAcerto" class="input-date-clean">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="financial-summary">
+                        <div class="summary-item">
+                            <span>Total Kit</span>
+                            <strong id="totalKitValue">R$ 0,00</strong>
+                        </div>
+                        <div class="summary-item">
+                            <span>Vendido</span>
+                            <strong id="totalSoldValue">R$ 0,00</strong>
+                        </div>
+                        
+                        <div class="summary-item commission-box">
+                            <span>Comissão (%)</span>
+                            <div class="input-wrapper" style="display: flex; align-items: center; background: #fff; border: 1px solid var(--border-color); border-radius: 6px; padding: 2px 8px;">
+                                <input type="number" id="commissionInput" min="0" max="100" step="1" value="30" style="width: 40px; border: none; text-align: right; font-weight: bold; font-size: 1rem;">
+                                <i class="fas fa-percentage" style="font-size: 0.8rem; color: var(--text-muted); margin-left: 2px;"></i>
+                            </div>
+                            <small id="commissionValueDisplay" style="color: var(--danger); font-weight: 600; margin-top: 2px; font-size: 0.8rem;">R$ 0,00</small>
+                        </div>
+
+                        <div class="summary-item highlight">
+                            <span>A Pagar</span>
+                            <strong id="totalToPay">R$ 0,00</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="workspace-footer">
+                    <div class="add-bar">
+                        <input type="text" id="productSearch" class="add-input" placeholder="Digite o nome do produto para adicionar..." autocomplete="off">
+                        <i class="fas fa-search add-icon"></i>
+                        <div id="productsResults" class="search-results-popover"></div>
+                    </div>
+                </div>
+
+                <div class="workspace-body">
+                    <div class="products-toolbar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 0 5px;">
+                        <h3 style="font-size: 1rem; color: var(--text-muted);">Itens do Kit</h3>
+                        
+                        <label class="switch-label" style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+                            <span class="label-text">Apenas Vendidos</span>
+                            <div style="position: relative; width: 40px; height: 20px;">
+                                <input type="checkbox" id="filterSoldProducts" style="opacity: 0; width: 0; height: 0;">
+                                <span class="slider" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px;"></span>
+                                <span class="slider-ball" style="position: absolute; content: ''; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;"></span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="kitsContainer"></div>
+                </div>
+
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal de Edição/Visualização -->
+    <div id="editClientModal" class="modal-overlay" style="display: none;">
+        <div class="modal-box" style="max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto;">
+            <h3 style="margin-bottom: 20px; color: var(--text-main);">Dados do Cliente</h3>
+            
+            <div id="incompleteClientInfo" style="display: none; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 12px; margin-bottom: 20px; align-items: center; gap: 10px; font-size: 0.9rem; color: #7c2d12;">
+                <i class="fas fa-exclamation-triangle" style="font-size: 1.2rem; color: #f97316;"></i>
+                <span>Cliente com cadastro incompleto. Selecione um cliente da lista abaixo para preencher os dados automaticamente.</span>
+            </div>
+
+            <!-- Seletor de Clientes da Base -->
+            <div style="margin-bottom: 25px; padding: 15px; background: #f8f9fa; border-radius: 8px; border: 1px solid var(--border-color);">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-main);">
+                    <i class="fas fa-database" style="color: var(--primary); margin-right: 5px;"></i>
+                    Buscar cliente na base de dados:
+                </label>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <div style="flex: 1; position: relative;">
+                        <input type="text" id="buscaClienteBase" class="search-input" placeholder="Digite nome, CPF ou telefone..." style="width: 100%; padding: 10px 35px 10px 12px; border: 1px solid var(--border-color); border-radius: 6px;">
+                        <i class="fas fa-search" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--text-light);"></i>
+                    </div>
+                    <button class="btn-primary-gold" id="btnBuscarCliente" style="padding: 10px 20px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer;">
+                        <i class="fas fa-search"></i> Buscar
+                    </button>
+                </div>
+                
+                <!-- Resultados da busca -->
+                <div id="resultadosBuscaCliente" style="margin-top: 15px; max-height: 200px; overflow-y: auto; display: none; background: white; border: 1px solid var(--border-color); border-radius: 6px;"></div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; text-align: left;">
+                
+                <div style="grid-column: 1 / -1;">
+                    <label>Nome Completo</label>
+                    <input type="text" id="editNome" class="search-input" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+                <div>
+                    <label>CPF</label>
+                    <input type="text" id="editCpf" class="search-input" placeholder="000.000.000-00" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+                <div>
+                    <label>RG</label>
+                    <input type="text" id="editRg" class="search-input" placeholder="RG" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+                <div>
+                    <label>Data de Nascimento</label>
+                    <input type="text" id="editDataNasc" class="search-input" placeholder="DD/MM/AAAA" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+                <div>
+                    <label>Contato 1</label>
+                    <input type="text" id="editContato1" class="search-input" placeholder="(00) 00000-0000" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+                <div>
+                    <label>Contato 2</label>
+                    <input type="text" id="editContato2" class="search-input" placeholder="(00) 00000-0000" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+
+                <h4 style="grid-column: 1 / -1; margin-top: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 5px;">Endereço</h4>
+                
+                <div style="grid-column: 1 / -1;">
+                    <label>Rua</label>
+                    <input type="text" id="editRua" class="search-input" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+                <div>
+                    <label>Nº Casa</label>
+                    <input type="text" id="editNCasa" class="search-input" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+                <div>
+                    <label>Bairro</label>
+                    <input type="text" id="editBairro" class="search-input" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+                <div>
+                    <label>Cidade</label>
+                    <input type="text" id="editCidade" class="search-input" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+                <div>
+                    <label>CEP</label>
+                    <input type="text" id="editCep" class="search-input" placeholder="00000-000" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+                <div style="grid-column: 1 / -1;">
+                    <label>Ponto de Referência</label>
+                    <input type="text" id="editPontoRef" class="search-input" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+
+                <h4 style="grid-column: 1 / -1; margin-top: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 5px;">Localização (GPS)</h4>
+                
+                <div>
+                    <label>Latitude</label>
+                    <input type="number" step="any" id="editLat" class="search-input" placeholder="-3.2743097" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+                <div>
+                    <label>Longitude</label>
+                    <input type="number" step="any" id="editLng" class="search-input" placeholder="-60.1825736" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px;">
+                <button class="btn-icon-soft" id="closeEditModal" style="width: auto; padding: 0 24px;">Cancelar</button>
+                <button id="saveEditClient" class="btn-primary-gold" style="width: auto; padding: 0 32px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer;">
+                    <i class="fas fa-save"></i> Salvar e Ver Kit
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .input-date-clean {
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-family: inherit;
+            color: var(--text-main);
+            background: var(--bg-body);
+            outline: none;
+        }
+        .input-date-clean:focus { border-color: var(--primary); }
+        
+        #btnReports {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+        }
+        #btnReports:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(198, 172, 143, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(198, 172, 143, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(198, 172, 143, 0); }
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        /* Estilos para clientes incompletos */
+        .client-item.pending-incomplete {
+            border-left: 4px solid #f97316;
+            background: linear-gradient(to right, #fff7ed, white);
+            transition: all 0.3s ease;
+        }
+        
+        .client-item.pending-incomplete:hover {
+            background: #ffedd5;
+            transform: translateX(5px);
+        }
+        
+        .badge-incomplete {
+            background: #f97316;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            margin-left: 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+        
+        @keyframes pulse-warning {
+            0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(249, 115, 22, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+        }
+        
+        #badgeClientesIncompletos {
+            animation: pulse-warning 2s infinite;
+        }
+        
+        .info-box-incomplete {
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: #7c2d12;
+        }
+        
+        .info-box-incomplete i {
+            font-size: 1.2rem;
+            color: #f97316;
+        }
+
+        /* Resultados da busca */
+        .resultado-item {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .resultado-item:hover {
+            background: #f8f9fa;
+        }
+        
+        .resultado-item:last-child {
+            border-bottom: none;
+        }
+        
+        .resultado-info {
+            flex: 1;
+        }
+        
+        .resultado-nome {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        
+        .resultado-detalhes {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 15px;
+            margin-top: 3px;
+        }
+        
+        .resultado-selecionar {
+            color: var(--primary);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+    </style>
+
+    <script type="module" src="clientespraça.js"></script>
+</body>
+</html>

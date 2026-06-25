@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico de Praças - Revenda Rápida</title>
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./historico.css">
+
+</head>
+<body>
+
+    <h1>Histórico de Praças</h1>
+    <div id="historicoList"></div>
+
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import { collection, getDocs } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userId = user.uid;
+                const empresaId = "8VlXKaCWEpNFY9t2nV55IwyLZZd2"; // Substitua pelo ID da empresa
+                const vendedorId = "ur0MNREN71m1K0iyQOme"; // Substitua pelo ID do vendedor
+                await carregarHistorico(empresaId, vendedorId);
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+
+        async function carregarHistorico(empresaId, vendedorId) {
+            const historicoRef = collection(db, `empresas/${empresaId}/vendedores/${vendedorId}/historico`);
+            const snapshot = await getDocs(historicoRef);
+            const historicoList = document.getElementById('historicoList');
+            historicoList.innerHTML = '';
+
+snapshot.forEach(doc => {
+    const praça = doc.data();
+    const nomePraça = praça.cidade || ""; // Nome da praça
+
+    // Adiciona um dia à dataAcerto
+    const dataAcerto = new Date(praça.dataAcerto);
+    dataAcerto.setDate(dataAcerto.getDate() + 1);
+    
+    const dataInicio = new Date(praça.dataInicio).toLocaleString('pt-BR');
+    const dataRemocao = new Date(praça.dataRemocao).toLocaleString('pt-BR');
+
+    const praçaItem = document.createElement('div');
+    praçaItem.className = 'praça-item';
+    praçaItem.innerHTML = `
+        <div class="praça-nome">${nomePraça}</div>
+        <div class="data">Data de Acerto: <span class="data-highlight">${dataAcerto.toLocaleDateString('pt-BR')}</span></div>
+        <div class="data2">Data de Início: ${dataInicio}</div>
+        <div class="data2">Data de Remoção: ${dataRemocao}</div>
+    `;
+    historicoList.appendChild(praçaItem);
+});
+        }
+    </script>
+</body>
+</html>

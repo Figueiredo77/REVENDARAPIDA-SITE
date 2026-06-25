@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes do Vendedor - Revenda Rápida</title>
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    
+    <style>
+        /* =========================================
+           1. CONFIGURAÇÕES GERAIS E CORES - TEMA CLARO
+           ========================================= */
+        :root {
+            --bg-body: #f4f6f8;
+            --bg-card: #ffffff;
+            --bg-input: #f9fafb;
+            --border-color: #e5e7eb;
+            --text-main: #2d3436;
+            --text-muted: #636e72;
+            --text-light: #b2bec3;
+            --accent-color: #c6ac8f;
+            --accent-hover: #b09678;
+            --accent-dark: #8c7356;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.05), 0 4px 6px -2px rgba(0,0,0,0.03);
+            --radius: 12px;
+            --transition: all 0.2s ease-in-out;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Afacad Flux", sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* =========================================
+           2. HEADER ORIGINAL (INTOCADO - MANTIDO ESCURO)
+           ========================================= */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #0a0a0a;
+            color: #ffffff;
+            padding: 10px 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            height: 50px;
+            margin-bottom: 20px;
+        }
+
+        header .logo {
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #c6ac8f;
+            text-decoration: none;
+            margin-right: 21px;
+        }
+
+        header h1 {
+            font-size: 1rem;
+            font-weight: normal;
+            color: #ffffff;
+            margin: 0;
+            flex-grow: 1;
+            text-align: center;
+        }
+
+        header nav ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            gap: 10px;
+        }
+
+        header nav ul li a {
+            color: #ffffff;
+            text-decoration: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background-color 0.3s, color 0.3s;
+            position: relative;
+        }
+
+        header nav ul li a::after {
+            content: '';
+            display: block;
+            width: 0;
+            height: 2px;
+            background: #c6ac8f;
+            transition: width 0.3s;
+            margin: auto;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+        }
+
+        header nav ul li a:hover::after { width: 100%; }
+        header nav ul li a:hover { color: #c6ac8f; }
+        .logo-img { max-width: 110px; vertical-align: middle; margin-right: 10px; }
+
+        /* =========================================
+           3. LAYOUT DE PERFIL E EDIÇÃO - TEMA CLARO
+           ========================================= */
+        main {
+            flex: 1;
+            padding: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+            transition: var(--transition);
+            padding: 8px 12px;
+            border-radius: var(--radius);
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .back-link:hover { 
+            color: var(--accent-color); 
+            transform: translateX(-5px);
+            border-color: var(--accent-color);
+        }
+
+        .profile-container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        /* --- Sidebar --- */
+        .profile-sidebar {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 30px;
+            text-align: center;
+            position: sticky;
+            top: 80px;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+        }
+
+        .profile-sidebar:hover {
+            box-shadow: var(--shadow-md);
+            border-color: var(--accent-color);
+        }
+
+        .avatar-circle {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-dark));
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 0 auto 20px;
+            box-shadow: var(--shadow-md);
+            border: 3px solid var(--bg-card);
+        }
+
+        /* Input especial para o nome no sidebar */
+        .profile-name-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-main);
+            text-align: center;
+            font-family: inherit;
+            margin-bottom: 5px;
+            border-bottom: 1px solid transparent;
+            padding: 8px;
+            font-weight: 700;
+            transition: var(--transition);
+        }
+        
+        .profile-name-input:enabled {
+            border-bottom: 2px solid var(--accent-color);
+            background-color: var(--bg-input);
+            border-radius: 8px 8px 0 0;
+        }
+
+        .profile-role { 
+            color: var(--text-muted); 
+            font-size: 0.9rem; 
+            margin-bottom: 15px;
+            background: var(--bg-input);
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .code-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background-color: var(--accent-color);
+            color: #ffffff;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(198, 172, 143, 0.3);
+        }
+
+        .code-badge i {
+            font-size: 1.2rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 20px;
+        }
+
+        .btn-action {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: var(--transition);
+            cursor: pointer;
+            border: none;
+            font-size: 0.95rem;
+            width: 100%;
+        }
+
+        /* Estilo do Botão Editar/Salvar */
+        .btn-edit { 
+            background-color: var(--bg-input); 
+            color: var(--text-main); 
+            border: 1px solid var(--border-color); 
+        }
+        
+        .btn-edit:hover { 
+            background-color: var(--bg-card); 
+            border-color: var(--accent-color);
+            color: var(--accent-dark);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .btn-edit.saving {
+            background-color: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+        
+        .btn-edit.saving:hover {
+            background-color: #0ca678;
+        }
+
+        .btn-whatsapp { 
+            background-color: #25D366; 
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
+        }
+        
+        .btn-whatsapp:hover { 
+            background-color: #1ebc57; 
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(37, 211, 102, 0.4);
+        }
+        
+        .btn-map { 
+            background-color: var(--accent-color); 
+            color: #ffffff; 
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(198, 172, 143, 0.3);
+        }
+        
+        .btn-map:hover { 
+            background-color: var(--accent-hover); 
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(198, 172, 143, 0.4);
+        }
+
+        /* --- Conteúdo Principal --- */
+        .profile-content { display: flex; flex-direction: column; gap: 20px; }
+
+        .info-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+        }
+
+        .info-card:hover {
+            box-shadow: var(--shadow-md);
+            border-color: var(--accent-color);
+        }
+
+        .card-header {
+            background-color: #fcfcfc;
+            padding: 15px 25px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-header h3 { 
+            color: var(--text-main); 
+            font-size: 1.1rem; 
+            font-weight: 600;
+        }
+        
+        .card-header i { 
+            color: var(--accent-color); 
+            font-size: 1.2rem;
+        }
+
+        .card-body { padding: 25px; }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .info-group { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 5px; 
+        }
+        
+        .info-label { 
+            color: var(--text-muted); 
+            font-size: 0.8rem; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+        
+        /* Inputs Editáveis */
+        .editable-input {
+            width: 100%;
+            background-color: transparent;
+            border: 1px solid transparent;
+            padding: 10px 15px;
+            border-radius: 8px;
+            color: var(--text-main);
+            font-size: 1rem;
+            font-family: inherit;
+            transition: var(--transition);
+        }
+
+        /* Estilo quando o modo edição está ATIVO */
+        .editable-input:enabled {
+            background-color: var(--bg-input);
+            border-color: var(--accent-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(198, 172, 143, 0.15);
+        }
+
+        .input-icon-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        
+        .input-icon-wrapper i {
+            position: absolute;
+            left: 15px;
+            color: var(--text-light);
+            z-index: 1;
+            font-size: 1rem;
+        }
+        
+        .input-icon-wrapper .editable-input {
+            padding-left: 40px;
+        }
+        
+        /* Quando desativado, fundo sutil para leitura */
+        .input-icon-wrapper .editable-input:disabled {
+            background-color: rgba(0,0,0,0.02);
+            cursor: default;
+        }
+
+        /* Ajuste para inputs de data */
+        input[type="date"].editable-input {
+            font-family: inherit;
+        }
+
+        /* Link do mapa desabilitado */
+        .btn-map[style*="pointer-events: none"] {
+            opacity: 0.5;
+            background-color: var(--text-light);
+        }
+
+        /* Loading state */
+        .loading {
+            position: relative;
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            margin: -10px 0 0 -10px;
+            border: 2px solid var(--border-color);
+            border-top-color: var(--accent-color);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Mensagens de feedback */
+        .toast-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            background-color: var(--bg-card);
+            border-left: 4px solid var(--success);
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            color: var(--text-main);
+            font-weight: 500;
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast-message.error {
+            border-left-color: var(--danger);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* =========================================
+           4. RESPONSIVIDADE
+           ========================================= */
+        @media (max-width: 900px) {
+            .profile-container { 
+                grid-template-columns: 1fr; 
+            }
+            
+            .profile-sidebar { 
+                position: static; 
+            }
+            
+            main {
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .card-header {
+                padding: 12px 15px;
+            }
+            
+            .card-body {
+                padding: 15px;
+            }
+        }
+
+        /* Responsividade do Header (Mantida original) */
+        @media (max-width: 768px) {
+            .logo-img {
+                max-width: 80px;
+                margin-left: 30px;
+            }
+
+            header {
+                flex-wrap: wrap;
+                height: auto;
+                justify-content: center;
+            }
+
+            header .logo-img {
+                max-width: 110px;
+                margin-top: -20px;
+                margin-bottom: -25px;
+            }
+
+            header h1 {
+                flex: 1 1 100%;
+                text-align: center;
+                margin-bottom: 10px;
+            }
+
+            header nav ul {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+        }
+
+        /* Animações */
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img" />
+        </a>
+        <h1>Detalhes do Vendedor</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Início</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="vendedores.html">Vendedores</a></li>
+                <li><a href="praças.html">Praças</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <a href="vendedores.html" class="back-link">
+            <i class="ri-arrow-left-line"></i> Voltar para Lista de Vendedores
+        </a>
+
+        <div class="profile-container">
+            
+            <aside class="profile-sidebar">
+                <div class="avatar-circle" id="avatarInitial">
+                    <i class="ri-user-line"></i>
+                </div>
+                
+                <input type="text" id="vendedorNome" class="profile-name-input" value="Carregando..." disabled>
+                
+                <p class="profile-role">Vendedor Autorizado</p>
+
+                <div class="code-badge" title="Código do Vendedor (Não editável)">
+                    <i class="ri-barcode-box-line"></i>
+                    <span id="vendedorCodigo">---</span>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="btnToggleEdit" class="btn-action btn-edit">
+                        <i class="ri-edit-line"></i> Editar Dados
+                    </button>
+
+                    <a href="#" id="btnWhatsapp" target="_blank" class="btn-action btn-whatsapp">
+                        <i class="ri-whatsapp-line"></i> Chamar no WhatsApp
+                    </a>
+                    
+                    <a href="#" id="mapLink" class="btn-action btn-map">
+                        <i class="ri-map-pin-user-line"></i> Ver Clientes no Mapa
+                    </a>
+                </div>
+            </aside>
+
+            <section class="profile-content">
+                
+                <div class="info-card">
+                    <div class="card-header">
+                        <i class="ri-user-settings-line"></i>
+                        <h3>Informações Pessoais</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="details-grid">
+                            <div class="info-group">
+                                <span class="info-label">CPF</span>
+                                <div class="input-icon-wrapper">
+                                    <i class="ri-id-card-line"></i>
+                                    <input type="text" id="vendedorCPF" class="editable-input" disabled>
+                                </div>
+                            </div>
+                            <div class="info-group">
+                                <span class="info-label">RG</span>
+                                <div class="input-icon-wrapper">
+                                    <i class="ri-profile-line"></i>
+                                    <input type="text" id="vendedorRG" class="editable-input" disabled>
+                                </div>
+                            </div>
+                            <div class="info-group">
+                                <span class="info-label">Data de Nascimento</span>
+                                <div class="input-icon-wrapper">
+                                    <i class="ri-cake-line"></i>
+                                    <input type="date" id="vendedorDataNasc" class="editable-input" disabled>
+                                </div>
+                            </div>
+                            <div class="info-group">
+                                <span class="info-label">Contato (Whatsapp)</span>
+                                <div class="input-icon-wrapper">
+                                    <i class="ri-phone-line"></i>
+                                    <input type="text" id="vendedorContato" class="editable-input" disabled>
+                                </div>
+                            </div>
+                            <div class="info-group">
+                                <span class="info-label">E-mail</span>
+                                <div class="input-icon-wrapper">
+                                    <i class="ri-mail-line"></i>
+                                    <input type="email" id="vendedorEmail" class="editable-input" disabled>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="card-header">
+                        <i class="ri-map-pin-2-line"></i>
+                        <h3>Endereço e Localização</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="details-grid">
+                            <div class="info-group">
+                                <span class="info-label">Cidade</span>
+                                <input type="text" id="vendedorCidade" class="editable-input" disabled>
+                            </div>
+                            <div class="info-group">
+                                <span class="info-label">Bairro</span>
+                                <input type="text" id="vendedorBairro" class="editable-input" disabled>
+                            </div>
+                            <div class="info-group">
+                                <span class="info-label">CEP</span>
+                                <input type="text" id="vendedorCEP" class="editable-input" disabled>
+                            </div>
+                        </div>
+                        <div class="details-grid" style="margin-top: 20px;">
+                            <div class="info-group" style="grid-column: span 2;">
+                                <span class="info-label">Logradouro (Rua)</span>
+                                <div class="input-icon-wrapper">
+                                    <i class="ri-road-map-line"></i>
+                                    <input type="text" id="vendedorRua" class="editable-input" disabled>
+                                </div>
+                            </div>
+                            <div class="info-group">
+                                <span class="info-label">Número</span>
+                                <input type="text" id="vendedorNumeroCasa" class="editable-input" disabled>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        // Elementos do DOM
+        const elements = {
+            nome: document.getElementById('vendedorNome'),
+            cpf: document.getElementById('vendedorCPF'),
+            rg: document.getElementById('vendedorRG'),
+            nasc: document.getElementById('vendedorDataNasc'),
+            contato: document.getElementById('vendedorContato'),
+            email: document.getElementById('vendedorEmail'),
+            cidade: document.getElementById('vendedorCidade'),
+            bairro: document.getElementById('vendedorBairro'),
+            cep: document.getElementById('vendedorCEP'),
+            rua: document.getElementById('vendedorRua'),
+            numero: document.getElementById('vendedorNumeroCasa'),
+            codigo: document.getElementById('vendedorCodigo'),
+            avatar: document.getElementById('avatarInitial'),
+            btnWhatsapp: document.getElementById('btnWhatsapp'),
+            mapLink: document.getElementById('mapLink'),
+            btnToggleEdit: document.getElementById('btnToggleEdit')
+        };
+
+        // Função para mostrar toast
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast-message ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        let isEditing = false;
+        let vendedorId = null;
+        let empresaId = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const params = new URLSearchParams(window.location.search);
+                vendedorId = params.get('id');
+                empresaId = user.uid;
+
+                // Link para mapadasclientes.html
+                elements.mapLink.href = `mapadasclientes.html?vendedorId=${vendedorId}`;
+                
+                await loadVendedorDetails(empresaId, vendedorId);
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+
+        async function loadVendedorDetails(empId, vendId) {
+            try {
+                document.body.classList.add('loading');
+                
+                const docRef = doc(db, 'empresas', empId, 'vendedores', vendId);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    
+                    // Preencher inputs
+                    elements.nome.value = data.nome || '';
+                    elements.cpf.value = data.cpf || '';
+                    elements.rg.value = data.rg || '';
+                    elements.nasc.value = data.dataNasc || '';
+                    elements.contato.value = data.contato || '';
+                    elements.email.value = data.email || '';
+                    elements.cidade.value = data.cidade || '';
+                    elements.bairro.value = data.bairro || '';
+                    elements.cep.value = data.cep || '';
+                    elements.rua.value = data.rua || '';
+                    elements.numero.value = data.numeroCasa || '';
+
+                    // Displays fixos
+                    elements.avatar.innerHTML = data.nome ? data.nome.charAt(0).toUpperCase() : '<i class="ri-user-line"></i>';
+                    elements.codigo.textContent = data.codigo || 'S/ CÓDIGO';
+
+                    updateWhatsappButton(data.contato);
+
+                } else {
+                    showToast('Vendedor não encontrado!', 'error');
+                    setTimeout(() => window.location.href = 'vendedores.html', 2000);
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                showToast('Erro ao carregar dados', 'error');
+            } finally {
+                document.body.classList.remove('loading');
+            }
+        }
+
+        // Lógica de Edição
+        elements.btnToggleEdit.addEventListener('click', async () => {
+            if (!isEditing) {
+                // Entrar no modo edição
+                toggleInputs(true);
+                elements.btnToggleEdit.innerHTML = '<i class="ri-save-line"></i> Salvar Alterações';
+                elements.btnToggleEdit.classList.add('saving');
+                isEditing = true;
+            } else {
+                // Salvar
+                await saveChanges();
+            }
+        });
+
+        function toggleInputs(enable) {
+            const inputs = [
+                elements.nome, elements.cpf, elements.rg, elements.nasc, 
+                elements.contato, elements.email, elements.cidade, 
+                elements.bairro, elements.cep, elements.rua, elements.numero
+            ];
+            inputs.forEach(input => {
+                if (input) input.disabled = !enable;
+            });
+        }
+
+        async function saveChanges() {
+            try {
+                elements.btnToggleEdit.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Salvando...';
+                
+                const updatedData = {
+                    nome: elements.nome.value.trim(),
+                    cpf: elements.cpf.value.replace(/\D/g, ''),
+                    rg: elements.rg.value.trim(),
+                    dataNasc: elements.nasc.value,
+                    contato: elements.contato.value.replace(/\D/g, ''),
+                    email: elements.email.value.trim(),
+                    cidade: elements.cidade.value.trim(),
+                    bairro: elements.bairro.value.trim(),
+                    cep: elements.cep.value.replace(/\D/g, ''),
+                    rua: elements.rua.value.trim(),
+                    numeroCasa: elements.numero.value.trim()
+                };
+
+                const docRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId);
+                await updateDoc(docRef, updatedData);
+
+                // Atualizar visuais
+                elements.avatar.innerHTML = updatedData.nome.charAt(0).toUpperCase();
+                updateWhatsappButton(updatedData.contato);
+
+                showToast('Dados atualizados com sucesso!');
+                
+                // Sair do modo edição
+                toggleInputs(false);
+                elements.btnToggleEdit.innerHTML = '<i class="ri-edit-line"></i> Editar Dados';
+                elements.btnToggleEdit.classList.remove('saving');
+                isEditing = false;
+
+            } catch (error) {
+                console.error("Erro ao salvar:", error);
+                showToast('Erro ao salvar alterações', 'error');
+                elements.btnToggleEdit.innerHTML = '<i class="ri-save-line"></i> Tentar Novamente';
+            }
+        }
+
+        function updateWhatsappButton(contato) {
+            if (contato) {
+                const num = contato.replace(/\D/g, '');
+                if (num.length >= 10) {
+                    elements.btnWhatsapp.href = `https://wa.me/55${num}`;
+                    elements.btnWhatsapp.style.opacity = '1';
+                    elements.btnWhatsapp.style.pointerEvents = 'auto';
+                } else {
+                    elements.btnWhatsapp.style.opacity = '0.5';
+                    elements.btnWhatsapp.style.pointerEvents = 'none';
+                    elements.btnWhatsapp.title = 'Número de contato inválido';
+                }
+            } else {
+                elements.btnWhatsapp.style.opacity = '0.5';
+                elements.btnWhatsapp.style.pointerEvents = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

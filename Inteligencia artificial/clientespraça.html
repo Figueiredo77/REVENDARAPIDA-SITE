@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clientes da Praça - Revenda Rápida</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.4.0/jspdf.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Afacad:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="clientespraça.css">
+</head>
+<div id="loadingOverlay">
+</div>
+
+<body>
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Gerenciar Praças - Revenda Rápida</h1>
+        <nav>
+            <ul>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="#" id="gerarPDFButton">Gerar PDF do Kit</a></li>
+                <li><a href="#" id="gerarPDFButtonvendas">Gerar PDF Vendas</a></li>
+
+            </ul>
+        </nav>
+    </header>
+    <main>
+        <div class="clientes-info">
+            <h2>Lista de Clientes</h2>
+            <h2 id="quantidadeAtendidas">Clientes Atendidas: <span id="clienteAtendidaCount">0</span></h2>
+            <h2 id="quantidadeClientes">Quantidade de Clientes: <span id="clienteCount">0</span></h2>
+            <h2 id="totalValorEmpresa">Valor Total Empresa: <span id="valorEmpresaTotal">R$ 0,00</span></h2>
+        </div>
+
+        <div class="clientes-list">
+            <ul id="clientesList"></ul>
+            
+        </div>
+
+        <div class="clientes-buttons">
+            <button id="abrirMapaButton"><i class="fas fa-map-marker-alt"></i> Ver no Mapa</button>
+            <button id="gerarTodosPDFButton">Gerar PDF Clientes</button>
+            <button id="atualizarClientesButton">Atualizar Clientes</button>
+        </div>
+
+        <div class="kits-container" id="kitsContainer">
+            <h2>Kits do Cliente</h2>
+            <div id="kitsContent"></div>
+        </div>
+
+        <div class="produtos-busca-container" id="produtosBuscaContainer">
+            <h2>Produtos Encontrados</h2>
+            <div class="produtos-encontrados" id="produtosEncontrados"></div>
+        </div>
+
+        <div class="produtos-por-cliente" id="produtosPorClienteContainer">
+            <h2>Adicionais da Praça</h2>
+            <div id="produtosPorCliente" class="grid-container">
+                <div class="adicional-cliente">
+                    <div class="adicional-cliente-nome">Cliente 1</div>
+                    <ul class="lista-adicionais">
+                        <li>
+                            <span class="adicional-nome">Produto A</span>
+                            <span class="adicional-preco">R$ 10,00</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="adicional-cliente">
+                    <div class="adicional-cliente-nome">Cliente 2</div>
+                    <ul class="lista-adicionais">
+                        <li>
+                            <span class="adicional-nome">Produto B</span>
+                            <span class="adicional-preco">R$ 15,00</span>
+                        </li>
+                    </ul>
+                </div>
+                </div>
+        </div>
+    </main>
+    <style>
+        .clientes-list {
+            max-height: 100vh;
+            overflow-y: auto;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .clientes-list ul {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .clientes-list li {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .clientes-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .clientes-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .clientes-list::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+
+        .clientes-list::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import { collection, getDocs, updateDoc, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+        import { deleteField } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        const params = new URLSearchParams(window.location.search);
+        const vendedorId = params.get('vendedorId');
+        const praçaId = params.get('praçaId');
+
+        let clienteAtual; // Variável para armazenar o cliente atualmente visualizado
+
+        const init = async () => {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    const empresaId = user.uid;
+                    if (vendedorId) {
+                        await mostrarClientesPraça(empresaId, vendedorId, praçaId);
+                        await renderizarProdutosPorCliente(empresaId, vendedorId, praçaId);
+                    }
+                } else {
+                    window.location.href = 'index.html';
+                }
+            });
+        };
+
+        const mostrarClientesPraça = async (empresaId, vendedorId, praçaId) => {
+            let clientes = await buscarClientes(empresaId, vendedorId, praçaId);
+            await exibirClientes(clientes, empresaId, vendedorId, praçaId);
+            document.getElementById('clienteCount').textContent = clientes.length;
+
+            // Contar clientes atendidas
+            const clientesAtendidas = clientes.filter(cliente => cliente.atendida).length;
+            document.getElementById('clienteAtendidaCount').textContent = clientesAtendidas;
+
+            // Calcular e exibir o valor total da empresa
+            await calcularTotalValorEmpresa(empresaId, vendedorId, praçaId);
+        };
+
+        const buscarClientes = async (empresaId, vendedorId, praçaId) => {
+            try {
+                // Primeiro, busque os clientes na cobrança da semana
+                const clientesCobrançaRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'clientes');
+                const snapshotCobrança = await getDocs(clientesCobrançaRef);
+
+                // Se houver clientes na cobrança da semana, retorne esses clientes
+                if (!snapshotCobrança.empty) {
+                    return snapshotCobrança.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                }
+
+                // Se não houver clientes, busque na praça da semana
+                const praçadasemanaRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana');
+                const snapshotSemana = await getDocs(praçadasemanaRef);
+                const praçaNaSemana = snapshotSemana.docs.find(doc => doc.id === praçaId);
+
+                let clientesRef;
+
+                if (praçaNaSemana) {
+                    clientesRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId, 'clientes');
+                } else {
+                    // Se a praça não existir na semana, busque na coleção de praças
+                    clientesRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'clientes');
+                }
+
+                const snapshot = await getDocs(clientesRef);
+                return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            } catch (error) {
+                console.error("Erro ao buscar clientes:", error);
+                return [];
+            }
+        };
+
+        const removerKitClienteErrada = async (clienteId) => {
+            try {
+                const empresaId = auth.currentUser.uid;
+                const loadingOverlay = document.getElementById('loadingOverlay');
+                loadingOverlay.style.display = 'flex';
+
+                // Caminho para o documento do cliente
+                const clienteRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'clientes', clienteId);
+                
+                // Caminho para o kit do cliente
+                const kitRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'clientes', clienteId, 'kits', clienteId);
+
+                // Campos a serem removidos do documento do cliente
+                const camposParaRemoverCliente = {
+                    atendida: deleteField()
+                };
+
+                // Primeiro, buscar o kit atual para processar os produtos
+                const kitSnapshot = await getDoc(kitRef);
+                
+                if (kitSnapshot.exists()) {
+                    const kitData = kitSnapshot.data();
+                    
+                    // Processar cada produto para remover os campos específicos
+                    if (kitData.produtos && Array.isArray(kitData.produtos)) {
+                        const produtosAtualizados = kitData.produtos.map(produto => {
+                            // Criar uma cópia do produto sem os campos que queremos remover
+                            const { retorno, status, valorVenda, venda, ...produtoLimpo } = produto;
+                            return produtoLimpo;
+                        });
+                        
+                        // Atualizar o kit com os produtos limpos e remover os outros campos
+                        const camposParaRemoverKit = {
+                            comissao: deleteField(),
+                            kitAtualizado: deleteField(),
+                            retorno: deleteField(),
+                            status: deleteField(),
+                            valorVenda: deleteField(),
+                            venda: deleteField(),
+                            valorBruto: deleteField(),
+                            valorEmpresa: deleteField(),
+                            produtos: produtosAtualizados // Manter apenas os produtos com campos limpos
+                        };
+                        
+                        await updateDoc(kitRef, camposParaRemoverKit);
+                        console.log(`Campos removidos do kit do cliente ${clienteId} e produtos limpos`);
+                    } else {
+                        // Se não houver produtos, apenas remover os campos do kit
+                        const camposParaRemoverKit = {
+                            comissao: deleteField(),
+                            kitAtualizado: deleteField(),
+                            retorno: deleteField(),
+                            status: deleteField(),
+                            valorVenda: deleteField(),
+                            venda: deleteField(),
+                            valorBruto: deleteField(),
+                            valorEmpresa: deleteField()
+                        };
+                        
+                        await updateDoc(kitRef, camposParaRemoverKit);
+                        console.log(`Campos removidos do kit do cliente ${clienteId} (sem produtos)`);
+                    }
+                } else {
+                    console.log(`Kit não encontrado para o cliente ${clienteId}`);
+                }
+
+                // Atualizar o documento do cliente
+                await updateDoc(clienteRef, camposParaRemoverCliente);
+                console.log(`Campo 'atendida' removido do cliente ${clienteId}`);
+                
+                alert(`Kit da cliente ${clienteId} foi resetado com sucesso!`);
+                
+                // Recarregar os dados
+                await mostrarClientesPraça(empresaId, vendedorId, praçaId);
+                
+            } catch (error) {
+                console.error("Erro ao remover kit de cliente errada:", error);
+                alert("Erro ao remover kit: " + error.message);
+            } finally {
+                loadingOverlay.style.display = 'none';
+            }
+        };
+
+        const calcularTotalValorEmpresa = async (empresaId, vendedorId, praçaId) => {
+            try {
+                const clientes = await buscarClientes(empresaId, vendedorId, praçaId);
+                let totalValorEmpresa = 0;
+
+                // Buscar kits de todos os clientes em paralelo
+                const kitsPromises = clientes.map(cliente => buscarKits(empresaId, vendedorId, praçaId, cliente.id));
+                const kitsResultados = await Promise.all(kitsPromises);
+
+                // Calcular o total
+                kitsResultados.forEach(kits => {
+                    kits.forEach(kit => {
+                        // Adiciona validação para garantir que kit e produtos existem
+                        if (kit.produtos && Array.isArray(kit.produtos)) {
+                            const valorKit = kit.produtos.reduce((total, produto) => {
+                                // Garante que o preço e a venda são números
+                                const preco = parseFloat(String(produto.preco).replace(/R\$|\s/g, '').replace(',', '.'));
+                                const venda = produto.venda || 0;
+                                
+                                // Verifica se preco é um número válido antes de calcular
+                                if (!isNaN(preco)) {
+                                    return total + (venda * preco);
+                                }
+                                return total;
+                            }, 0);
+                            totalValorEmpresa += valorKit;
+                        }
+                    });
+                });
+
+                // Formatar o valor
+                const valorFormatado = totalValorEmpresa.toLocaleString('pt-BR', {
+                    style: 'currency',
+                    currency: 'BRL'
+                });
+
+                // Atualizar o elemento na tela
+                document.getElementById('valorEmpresaTotal').textContent = valorFormatado;
+
+                return totalValorEmpresa;
+            } catch (error) {
+                console.error("Erro ao calcular valor total da empresa:", error);
+                return 0;
+            }
+        };
+
+        // Função de utilidade para normalizar o preço
+        const parsePrice = (price) => {
+            // Converte para string para garantir que .replace() funcione
+            let priceStr = String(price);
+            // Remove o símbolo de moeda "R$" e espaços, depois substitui a vírgula por ponto
+            priceStr = priceStr.replace(/R\$|\s/g, '').replace(',', '.');
+            // Converte para um número e retorna 0 se for NaN
+            const parsed = parseFloat(priceStr);
+            return isNaN(parsed) ? 0 : parsed;
+        };
+
+        const calcularValorEmpresaPorKit = (produtos) => {
+            return produtos.reduce((total, produto) => {
+                const preco = parsePrice(produto.preco);
+                const quantidadeVendida = produto.venda || produto.quantidade;
+                return total + (quantidadeVendida * preco);
+            }, 0);
+        };
+
+        const exibirClientes = async (clientes, empresaId, vendedorId, praçaId) => {
+            const clientesList = document.getElementById('clientesList');
+            clientesList.innerHTML = '';
+
+            if (clientes.length === 0) {
+                clientesList.innerHTML = '<li>Nenhuma cliente adicionada.</li>';
+                return;
+            }
+
+            // Obtemos os kits para todos os clientes em paralelo
+            const kitsPromises = clientes.map(cliente => buscarKits(empresaId, vendedorId, praçaId, cliente.id));
+            const allKits = await Promise.all(kitsPromises);
+
+            // Adiciona a dataHoraKit ao objeto cliente
+            clientes.forEach((cliente, index) => {
+                const kits = allKits[index];
+                // Troca 'dataInicio' por 'dataHoraKit'
+                if (kits.length > 0 && kits[0].dataHoraKit) {
+                    cliente.dataHoraKit = kits[0].dataHoraKit; // Adiciona a data ao cliente
+                } else if (kits.length > 0 && kits[0].dataInicio) {
+                    cliente.dataHoraKit = kits[0].dataInicio; // Mantém a compatibilidade com o campo antigo
+                } else {
+                    cliente.dataHoraKit = null; // Se não houver kit, define como null
+                }
+            });
+
+            // Ordena os clientes com base na dataHoraKit
+            clientes.sort((a, b) => {
+                const dateA = a.dataHoraKit ? new Date(a.dataHoraKit) : new Date(0);
+                const dateB = b.dataHoraKit ? new Date(b.dataHoraKit) : new Date(0);
+                return dateB - dateA; // Ordena do mais recente para o mais antigo
+            });
+
+            // Exibe os clientes
+            clientes.forEach(cliente => {
+                const listItem = document.createElement('li');
+                
+                // Container principal para o cliente
+                const clienteContainer = document.createElement('div');
+                clienteContainer.classList.add('cliente-container');
+                
+                // Nome do cliente
+                const nomeCliente = document.createElement('span');
+                nomeCliente.textContent = cliente.nome || 'Cliente sem nome';
+                nomeCliente.classList.add('cliente-nome');
+                clienteContainer.appendChild(nomeCliente);
+
+                // Verifica se a cliente foi atendida
+                if (cliente.atendida) {
+                    const indicador = document.createElement('span');
+                    indicador.textContent = ' (Atendida)';
+                    indicador.style.color = 'green';
+                    indicador.style.marginLeft = '5px';
+                    clienteContainer.appendChild(indicador);
+                    
+                    // Botão para remover kit (apenas para clientes atendidas)
+                    const removerKitBtn = document.createElement('button');
+                    removerKitBtn.textContent = 'Remover Kit';
+                    removerKitBtn.classList.add('remover-kit-btn');
+                    removerKitBtn.setAttribute('data-cliente-id', cliente.id);
+                    removerKitBtn.style.backgroundColor = '#ff4757';
+                    removerKitBtn.style.color = 'white';
+                    removerKitBtn.style.marginLeft = '10px';
+                    removerKitBtn.style.padding = '5px 10px';
+                    removerKitBtn.style.border = 'none';
+                    removerKitBtn.style.borderRadius = '4px';
+                    removerKitBtn.style.cursor = 'pointer';
+                    clienteContainer.appendChild(removerKitBtn);
+                }
+
+                listItem.appendChild(clienteContainer);
+
+                // Adiciona a data e hora do kit
+                const dataHoraKit = document.createElement('p');
+                dataHoraKit.className = 'data-hora-kit';
+                dataHoraKit.style.margin = '5px 0';
+                dataHoraKit.style.fontSize = '0.9em';
+                dataHoraKit.style.color = '#666';
+                if (cliente.dataHoraKit) {
+                    const date = new Date(cliente.dataHoraKit);
+                    dataHoraKit.textContent = `Kit criado em: ${date.toLocaleString('pt-BR')}`;
+                } else {
+                    dataHoraKit.textContent = 'Data e Hora do Kit: Não disponível';
+                }
+                listItem.appendChild(dataHoraKit);
+
+                // Container para botões e pesquisa
+                const botoesContainer = document.createElement('div');
+                botoesContainer.style.display = 'flex';
+                botoesContainer.style.gap = '10px';
+                botoesContainer.style.marginTop = '10px';
+                botoesContainer.style.alignItems = 'center';
+
+                const verKitsButton = document.createElement('button');
+                verKitsButton.textContent = 'Ver Kits';
+                verKitsButton.style.padding = '5px 10px';
+                verKitsButton.style.backgroundColor = '#3498db';
+                verKitsButton.style.color = 'white';
+                verKitsButton.style.border = 'none';
+                verKitsButton.style.borderRadius = '4px';
+                verKitsButton.style.cursor = 'pointer';
+                verKitsButton.addEventListener('click', async () => {
+                    clienteAtual = cliente; // Armazena o cliente atual
+                    const produtosList = await buscarKits(empresaId, vendedorId, praçaId, cliente.id);
+                    renderizarKits(produtosList);
+                });
+
+                const searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.placeholder = 'Pesquisar produto...';
+                searchInput.style.padding = '5px';
+                searchInput.style.border = '1px solid #ddd';
+                searchInput.style.borderRadius = '4px';
+                searchInput.style.flex = '1';
+                searchInput.addEventListener('input', async () => {
+                    const produtos = await buscarProdutosPorNome(empresaId, searchInput.value);
+                    exibirProdutosEncontrados(produtos, cliente.id);
+                });
+
+                botoesContainer.appendChild(verKitsButton);
+                botoesContainer.appendChild(searchInput);
+                listItem.appendChild(botoesContainer);
+
+                clientesList.appendChild(listItem);
+            });
+
+            // Adicionar event listener para os botões de remover kit
+            adicionarBotaoRemoverKit();
+        };
+
+        // Função para adicionar event listener aos botões de remover kit
+        const adicionarBotaoRemoverKit = () => {
+            const removerKitButtons = document.querySelectorAll('.remover-kit-btn');
+            
+            removerKitButtons.forEach(button => {
+                button.addEventListener('click', async (e) => {
+                    const clienteId = e.target.getAttribute('data-cliente-id');
+                    const clienteNome = e.target.closest('.cliente-container').querySelector('.cliente-nome').textContent;
+                    
+                    const confirmacao = confirm(`Tem certeza que deseja remover o kit da cliente "${clienteNome}"? Esta ação não pode ser desfeita.`);
+                    
+                    if (confirmacao) {
+                        await removerKitClienteErrada(clienteId);
+                    }
+                });
+            });
+        };
+        const enviarClienteParaCobrançaSemana = async (empresaId, vendedorId, praçaId, clienteId, clienteData) => {
+    try {
+        // Remove o campo atendida se existir
+        const { atendida, ...clienteSemAtendida } = clienteData;
+        
+        // Ou define como false se preferir manter o campo
+        // const clienteAtualizado = { ...clienteData, atendida: false };
+        
+        // Referência para cobrançadasemana
+        const cobrançaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'clientes', clienteId);
+        
+        // Salva sem o campo atendida
+        await setDoc(cobrançaRef, clienteSemAtendida);
+        
+        console.log(`Cliente ${clienteId} enviado para cobrançadasemana sem campo atendida`);
+        return true;
+    } catch (error) {
+        console.error("Erro ao enviar cliente para cobrançadasemana:", error);
+        return false;
+    }
+};
+
+        const buscarProdutosPorNome = async (empresaId, nome) => {
+            try {
+                const produtosRef = collection(db, 'empresas', empresaId, 'produtos');
+                const snapshot = await getDocs(produtosRef);
+                const produtos = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+                return produtos.filter(produto => produto.nome.toLowerCase().includes(nome.toLowerCase()));
+            } catch (error) {
+                console.error("Erro ao buscar produtos:", error);
+                return [];
+            }
+        };
+
+        const exibirProdutosEncontrados = (produtos, clienteId) => {
+            const produtosEncontradosContainer = document.getElementById('produtosEncontrados');
+            produtosEncontradosContainer.innerHTML = ''; // Limpa produtos anteriores
+
+            if (produtos.length === 0) {
+                produtosEncontradosContainer.innerHTML = '<p>Nenhum produto encontrado.</p>';
+                return;
+            }
+
+            produtos.forEach((produto) => {
+                const produtoCard = document.createElement('div');
+                produtoCard.classList.add('produto-card2');
+
+                // Ajuste aqui: trata a conversão do preço
+                const precoNumerico = parsePrice(produto.preco);
+
+                if (isNaN(precoNumerico)) {
+                    console.error("Preço inválido:", produto.preco);
+                    return;
+                }
+
+                const precoFormatado = precoNumerico.toFixed(2).replace('.', ','); // Formata para "R$ 9999,00"
+
+                produtoCard.innerHTML = `
+            <h3 class="produto-nome">${produto.nome}</h3>
+            <p class="produto-preco">Preço: R$ ${precoFormatado}</p>
+            <input type="number" id="quantidade-${produto.id}" min="1" placeholder="Qtd" class="quantidade-input" />
+            <button id="add-${produto.id}" class="add-button">Adicionar ao Kit</button>
+        `;
+
+                produtoCard.querySelector(`#add-${produto.id}`).addEventListener('click', () => {
+                    const quantidade = document.getElementById(`quantidade-${produto.id}`).value;
+                    if (quantidade > 0) {
+                        adicionarProdutoAoKit(clienteId, produto, quantidade); // Usando o ID correto do cliente
+                    } else {
+                        alert("Por favor, insira uma quantidade válida.");
+                    }
+                });
+
+                produtosEncontradosContainer.appendChild(produtoCard);
+            });
+        };
+const renderizarKits = (kits) => {
+            const kitsContainer = document.getElementById('kitsContent');
+            kitsContainer.innerHTML = ''; // Limpa o conteúdo anterior
+
+            if (kits.length === 0) {
+                kitsContainer.innerHTML = '<p>Nenhum kit encontrado.</p>';
+                return;
+            }
+
+            let valorTotalEmpresa = 0; // Variável para acumular o total de todas as vendas
+
+            kits.forEach(kit => {
+                const kitDiv = document.createElement('div');
+                kitDiv.classList.add('kit');
+
+                // Exibe o nome da cliente
+                const clienteNome = document.createElement('h4');
+                clienteNome.textContent = `Cliente: ${kit.clienteNome || 'Nome não disponível'}`;
+                clienteNome.classList.add('kit-title');
+
+                // Adiciona a dataHoraKit
+                const dataHoraKit = document.createElement('p');
+                // Adiciona a verificação para a data
+                dataHoraKit.textContent = `Data e Hora do Kit: ${kit.dataHoraKit ? new Date(kit.dataHoraKit).toLocaleString('pt-BR') : 'Não disponível'}`;
+
+                // Calcula o valor venda para este kit (valorEmpresa)
+                const valorVendaKit = kit.valorEmpresa ? parsePrice(kit.valorEmpresa) : 0;
+                valorTotalEmpresa += valorVendaKit; // Acumula no total geral
+
+                // Adiciona detalhes do kit
+                const kitDetails = document.createElement('div');
+                kitDetails.innerHTML = `
+            <p>Data de Acerto: ${kit.dataAcerto || '-'}</p>
+            <p>Data de Pagamento: ${kit.dataPagamento ? new Date(kit.dataPagamento).toLocaleDateString('pt-BR') : '-'}</p>
+            <p>Valor Bruto: R$ ${kit.valorBruto ? parsePrice(kit.valorBruto).toFixed(2) : '-'}</p>
+            <p>Comissão: R$ ${kit.comissao ? parsePrice(kit.comissao).toFixed(2) : '-'}</p>
+            <p>Valor Venda: R$ ${valorVendaKit.toFixed(2)}</p>
+        `;
+                kitDiv.appendChild(clienteNome);
+                kitDiv.appendChild(dataHoraKit); // Adiciona a dataHoraKit
+                kitDiv.appendChild(kitDetails);
+
+                const produtosContainer = document.createElement('div');
+                produtosContainer.classList.add('produtos-container');
+                const produtosUl = document.createElement('ul');
+                produtosUl.classList.add('produtos-list');
+
+                let totalKit = 0; // Variável para calcular o total do kit
+
+                if (Array.isArray(kit.produtos)) {
+                    kit.produtos.forEach(produto => {
+                        const precoNumerico = parsePrice(produto.preco);
+                        // Verifica se o preço é um número válido antes de prosseguir
+                        if (isNaN(precoNumerico)) {
+                            console.warn(`Produto com preço inválido: ${produto.nome}, preço: ${produto.preco}`);
+                            return; // Pula este item se o preço for inválido
+                        }
+
+                        const produtoLi = document.createElement('li');
+
+                        const totalProduto = produto.quantidade * precoNumerico;
+                        totalKit += totalProduto;
+
+                        const valorVenda = produto.venda || 0;
+                        const totalVenda = valorVenda * precoNumerico;
+
+                        produtoLi.innerHTML = `
+                            <div class="produto-info">
+                                <div class="produto-details">
+                                    <span class="produto-quantidade">${produto.quantidade} - </span>
+                                    <span class="produto-nome">${produto.nome}</span>
+                                </div>
+                                <div class="produto-preco">
+                                    <span> R$ ${precoNumerico.toFixed(2)}</span>
+                                </div>
+                                <div class="produto-venda">
+                                    <span>Venda: ${valorVenda} </span>
+                                </div>
+                                <div class="produto-venda-total">
+                                    <span>Total: R$ ${totalVenda.toFixed(2)}</span>
+                                </div>
+                                <i class="fas fa-trash-alt" style="cursor: pointer; color: red;" title="Remover produto"></i>
+                            </div>
+                        `;
+
+// No renderizarKits, onde está o evento de clique do ícone de lixeira:
+produtoLi.querySelector('.fa-trash-alt').addEventListener('click', async () => {
+    await removerProdutoDoKit(kit.id, produto.produtoId, produto.nome);
+    await renderizarKits(await buscarKits(empresaId, vendedorId, praçaId, clienteAtual.id));
+});
+
+                        produtosUl.appendChild(produtoLi);
+                    });
+                } else {
+                    console.warn(`Kit com ID ${kit.id} não possui a propriedade 'produtos' ou ela não é um array.`);
+                }
+
+                produtosContainer.appendChild(produtosUl);
+                kitDiv.appendChild(produtosContainer);
+
+                const totalDiv = document.createElement('div');
+                totalDiv.classList.add('total-kit');
+                totalDiv.textContent = `Total do Kit: R$ ${totalKit.toFixed(2)}`;
+                kitDiv.appendChild(totalDiv);
+
+                kitsContainer.appendChild(kitDiv);
+            });
+
+
+            // Adiciona o total geral após todos os kits
+            const totalEmpresaDiv = document.createElement('div');
+            totalEmpresaDiv.classList.add('total-empresa');
+            totalEmpresaDiv.style.marginTop = '20px';
+            totalEmpresaDiv.style.fontWeight = 'bold';
+            totalEmpresaDiv.style.fontSize = '1.2em';
+            totalEmpresaDiv.textContent = `Valor Total Empresa: R$ ${valorTotalEmpresa.toFixed(2)}`;
+            kitsContainer.appendChild(totalEmpresaDiv);
+        };
+const removerProdutoDoKit = async (kitId, produtoId, produtoNome) => {
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    loadingOverlay.style.display = 'flex';
+
+    try {
+        const empresaId = auth.currentUser.uid;
+        
+        const basePath = (collectionName) => doc(db, 'empresas', empresaId, 'vendedores', vendedorId, collectionName, praçaId, 'clientes', clienteAtual.id, 'kits', kitId);
+
+        // Caminho 1: cobrançadasemana
+        const kitRefCobranca = basePath('cobrançadasemana');
+        await removerProdutoDeKitEspecifico(kitRefCobranca, produtoId);
+
+        // Caminho 2: praçadasemana
+        const kitRefSemana = basePath('praçadasemana');
+        await removerProdutoDeKitEspecifico(kitRefSemana, produtoId);
+
+        // Caminho 3: praças
+        const kitRefPracas = basePath('praças');
+        await removerProdutoDeKitEspecifico(kitRefPracas, produtoId);
+        
+        alert(`${produtoNome} foi removido do kit com sucesso!`);
+
+        // Atualiza a visualização do kit
+        await renderizarKits(await buscarKits(empresaId, vendedorId, praçaId, clienteAtual.id));
+    } catch (error) {
+        console.error("Erro ao remover produto do kit:", error);
+        alert("Erro ao remover produto do kit: " + error.message);
+    } finally {
+        loadingOverlay.style.display = 'none';
+    }
+};
+const removerProdutoDeKitEspecifico = async (kitRef, produtoId) => {
+    try {
+        const kitSnapshot = await getDoc(kitRef);
+        
+        if (!kitSnapshot.exists()) return;
+
+        const kitData = kitSnapshot.data();
+        
+        // Filtra os produtos para criar um novo array sem o produto a ser removido
+        const produtosAtualizados = (kitData.produtos || []).filter(produto => {
+            // CORREÇÃO: Verifica se o produto tem produtoId e compara corretamente
+            return produto.produtoId !== produtoId;
+        });
+
+        // CORREÇÃO: Verifica se realmente houve alteração no array
+        if (produtosAtualizados.length === (kitData.produtos?.length || 0)) {
+            console.log(`Produto ${produtoId} não encontrado no kit ${kitRef.path}`);
+            return;
+        }
+        
+        // Atualiza o documento com os produtos filtrados
+        await updateDoc(kitRef, { produtos: produtosAtualizados });
+        console.log(`Produto ${produtoId} removido do kit ${kitRef.path}`);
+    } catch (error) {
+        console.error(`Erro ao remover produto de ${kitRef.path}:`, error);
+    }
+};
+        const adicionarProdutoAoKit = async (clienteId, produto, quantidade) => {
+            try {
+                const empresaId = auth.currentUser.uid;
+
+                // Ajuste do preço
+                const precoNumerico = parsePrice(produto.preco);
+
+                if (isNaN(precoNumerico)) {
+                    console.error("Preço inválido:", produto.preco);
+                    return;
+                }
+
+                const novoProduto = {
+                    produtoId: produto.id,
+                    nome: produto.nome,
+                    preco: precoNumerico,
+                    quantidade: parseInt(quantidade),
+                    tipo: "adicional",
+                    semComissao: produto.semComissao || false
+                };
+
+                // Caminho 1: cobrançadasemana
+                const kitRefCobranca = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'clientes', clienteId, 'kits');
+                await adicionarProdutoAKitEspecifico(kitRefCobranca, novoProduto);
+
+                // Caminho 2: praçadasemana
+                const kitRefSemana = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId, 'clientes', clienteId, 'kits');
+                await adicionarProdutoAKitEspecifico(kitRefSemana, novoProduto);
+
+                // Caminho 3: praças
+                const kitRefPracas = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'clientes', clienteId, 'kits');
+                await adicionarProdutoAKitEspecifico(kitRefPracas, novoProduto);
+
+                // Renderiza o kit do cliente instantaneamente
+                await renderizarKits(await buscarKits(empresaId, vendedorId, praçaId, clienteAtual.id));
+
+                // Adicionando mensagem de aviso
+                alert(`${produto.nome} foi adicionado ao kit!`);
+            } catch (error) {
+                console.error("Erro ao adicionar produto ao kit:", error);
+            }
+        };
+
+const adicionarProdutoAKitEspecifico = async (kitRef, novoProduto) => {
+            try {
+                const kitsSnapshot = await getDocs(kitRef);
+                let produtosAtualizados = [];
+                const kitDoc = kitsSnapshot.docs[0];
+
+                if (!kitDoc) {
+                    // O kit não existe na coleção atual (e.g., cobrançadasemana).
+                    // Tenta clonar o kit original de 'praças' como base.
+                    const pathParts = kitRef.path.split('/');
+                    const collectionName = pathParts[5]; 
+
+                    if (collectionName !== 'praças') {
+                        // Se não estivermos na coleção permanente, procuramos o kit permanente
+                        const empresaId = pathParts[1];
+                        const vendedorId = pathParts[3];
+                        const praçaId = pathParts[7];
+                        const clienteId = pathParts[9];
+                        
+                        // Referência para o kit permanente em 'praças'
+                        const permanentKitRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'clientes', clienteId, 'kits');
+                        const permanentKitSnapshot = await getDocs(permanentKitRef);
+                        const permanentKitDoc = permanentKitSnapshot.docs[0];
+
+                        if (permanentKitDoc) {
+                            // Kit base encontrado em 'praças', usa seus produtos como ponto de partida (clonagem)
+                            produtosAtualizados = permanentKitDoc.data().produtos || [];
+                            console.log(`Clonando kit base de 'praças' para ${collectionName}`);
+                        }
+                    }
+                    
+                    // Adiciona o novo produto (ao kit clonado ou a uma lista vazia)
+                    const produtoExistente = produtosAtualizados.find(item => item.produtoId === novoProduto.produtoId);
+
+                    if (produtoExistente) {
+                        produtoExistente.quantidade += novoProduto.quantidade;
+                    } else {
+                        produtosAtualizados.push(novoProduto);
+                    }
+                    
+                    // Cria o novo documento de kit (o kit clonado + o novo produto)
+                    await setDoc(doc(kitRef), {
+                        produtos: produtosAtualizados,
+                        dataAcerto: new Date().toISOString(),
+                        dataHoraKit: new Date().toISOString()
+                    });
+                    console.log(`Criado novo kit em ${collectionName} com produtos clonados + novo produto`);
+                    return;
+                }
+
+                // Lógica Original (Se o kit já EXISTE, apenas atualiza)
+                const kitData = kitDoc.data();
+                produtosAtualizados = kitData.produtos || [];
+                const produtoExistente = produtosAtualizados.find(item => item.produtoId === novoProduto.produtoId);
+
+                if (produtoExistente) {
+                    produtoExistente.quantidade += novoProduto.quantidade;
+                } else {
+                    produtosAtualizados.push(novoProduto);
+                }
+
+                await updateDoc(kitDoc.ref, { produtos: produtosAtualizados });
+                console.log(`Adicionado ${novoProduto.nome} ao kit em ${kitRef.path}`);
+            } catch (error) {
+                console.error(`Erro ao adicionar produto em ${kitRef.path}:`, error);
+            }
+        };
+
+        const renderizarProdutosPorCliente = async (empresaId, vendedorId, praçaId) => {
+            const produtosPorClienteContainer = document.getElementById('produtosPorCliente');
+            produtosPorClienteContainer.innerHTML = ''; // Limpa o conteúdo anterior
+
+            const clientes = await buscarClientes(empresaId, vendedorId, praçaId);
+            for (const cliente of clientes) {
+                const kits = await buscarKits(empresaId, vendedorId, praçaId, cliente.id);
+
+                const produtosFiltrados = kits.flatMap(kit => kit.produtos.filter(produto => produto.tipo === "adicional"));
+
+                if (produtosFiltrados.length === 0) {
+                    continue; // Ignora o cliente sem produtos adicionais
+                }
+
+                const clienteDiv = document.createElement('div');
+                clienteDiv.classList.add('cliente-produtos');
+                const clienteTitle = document.createElement('h3');
+                clienteTitle.textContent = cliente.nome || 'Cliente sem nome';
+                clienteDiv.appendChild(clienteTitle);
+
+                const produtosUl = document.createElement('ul');
+                produtosFiltrados.forEach(produto => {
+                    const produtoLi = document.createElement('li');
+                    const precoNumerico = parsePrice(produto.preco);
+                    
+                    if(isNaN(precoNumerico)) return;
+
+                    produtoLi.innerHTML = `
+                        <div class="produto-info">
+                            <span class="produto-quantidade">${produto.quantidade} - </span> 
+                            <span class="produto-nome">${produto.nome}</span> 
+                            <span class="produto-preco">R$ ${precoNumerico.toFixed(2)}</span>
+                        </div>
+                    `;
+                    produtosUl.appendChild(produtoLi);
+                });
+
+                clienteDiv.appendChild(produtosUl);
+                produtosPorClienteContainer.appendChild(clienteDiv);
+            }
+        };
+
+        const buscarNomeVendedor = async (vendedorId) => {
+            try {
+                const vendedorRef = doc(db, 'empresas', auth.currentUser.uid, 'vendedores', vendedorId);
+                const vendedorSnapshot = await getDoc(vendedorRef);
+
+                if (!vendedorSnapshot.exists()) {
+                    throw new Error("Vendedor não encontrado.");
+                }
+
+                return vendedorSnapshot.data().comoserchamado || 'Vendedor Desconhecido';
+            } catch (error) {
+                console.error("Erro ao buscar o vendedor:", error);
+                return 'Vendedor Desconhecido';
+            }
+        };
+        
+const buscarKits = async (empresaId, vendedorId, praçaId, clienteId) => {
+            try {
+                // 1. Tenta cobrançadasemana
+                const kitsRefCobranca = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'clientes', clienteId, 'kits');
+                const snapshotCobranca = await getDocs(kitsRefCobranca);
+                let kits = snapshotCobranca.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+                // 2. Tenta praçadasemana se o primeiro estiver vazio
+                if (kits.length === 0) {
+                    const kitsRefSemana = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId, 'clientes', clienteId, 'kits');
+                    const snapshotSemana = await getDocs(kitsRefSemana);
+                    kits = snapshotSemana.docs.map(doc => ({ id: doc.id, ...doc.data() }));removerProdutoDeKitEspecifico 
+                }
+
+                // 3. ADICIONADO: Tenta praças (permanente) se os dois primeiros estiverem vazios
+                if (kits.length === 0) {
+                    const kitsRefPracas = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'clientes', clienteId, 'kits');
+                    const snapshotPracas = await getDocs(kitsRefPracas);
+                    kits = snapshotPracas.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                }
+
+                // Buscar o nome do cliente
+                const cliente = await buscarClientes(empresaId, vendedorId, praçaId);
+                const clienteEncontrado = cliente.find(c => c.id === clienteId);
+                kits.forEach(kit => {
+                    kit.clienteNome = clienteEncontrado ? clienteEncontrado.nome : 'Nome não disponível';
+                    // Converte `dataInicio` para `dataHoraKit` se `dataHoraKit` não existir
+                    if (!kit.dataHoraKit && kit.dataInicio) {
+                        kit.dataHoraKit = kit.dataInicio;
+                    }
+                });
+
+                // Ordenar produtos por nome
+                kits.forEach(kit => {
+                    // Adiciona um tratamento para garantir que kit.produtos é um array
+                    if(Array.isArray(kit.produtos)) {
+                        kit.produtos.sort((a, b) => a.nome.localeCompare(b.nome));
+                    }
+                });
+
+                console.log("Kits obtidos:", kits);
+                return kits;
+            } catch (error) {
+                console.error("Erro ao buscar kits:", error);
+                return [];
+            }
+        };
+
+        document.getElementById('abrirMapaButton').addEventListener('click', () => {
+            const url = `mapadasclientes.html?vendedorId=${vendedorId}&praçaId=${praçaId}`;
+            window.location.href = url;
+        });
+
+        init();
+
+        const formatDate = (date) => {
+            if (!date) return 'Não informado';
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            return new Date(date).toLocaleDateString('pt-BR', options);
+        };
+
+const gerarPDF = async () => {
+    try {
+        if (!clienteAtual) {
+            alert("Nenhum cliente selecionado para gerar PDF.");
+            return;
+        }
+
+        const empresaId = auth.currentUser.uid;
+        const vendedorId = params.get('vendedorId');
+        const praçaId = params.get('praçaId');
+
+        // Buscar os dados da praça para obter a dataAcerto
+        const praçaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId);
+        const praçaSnap = await getDoc(praçaRef);
+        
+        if (!praçaSnap.exists()) {
+            throw new Error("Praça não encontrada");
+        }
+        
+        // Obter a dataAcerto e adicionar 1 dia
+        let dataAcerto = praçaSnap.data().dataAcerto || new Date().toISOString();
+        const dataAcertoObj = new Date(dataAcerto);
+        dataAcertoObj.setDate(dataAcertoObj.getDate() + 1); // Adiciona 1 dia
+        dataAcerto = dataAcertoObj.toISOString();
+
+        const kits = await buscarKits(empresaId, vendedorId, praçaId, clienteAtual.id);
+        if (kits.length === 0) {
+            alert("Nenhum kit encontrado para este cliente.");
+            return;
+        }
+
+        const vendedorNome = await buscarNomeVendedor(vendedorId);
+
+        // Criar instância do PDF
+        const pdfDoc = new window.jspdf.jsPDF('p', 'mm', 'a4');
+        pdfDoc.setFont("helvetica", "normal");
+
+        // Configurações de layout
+        const margin = 15;
+        const pageHeight = pdfDoc.internal.pageSize.height;
+        let y = 15;
+        let currentPage = 1;
+
+        // Função para formatar a data no padrão brasileiro
+        const formatarDataBrasileira = (dataString) => {
+            if (!dataString) return 'Não informado';
+            const date = new Date(dataString);
+            return date.toLocaleDateString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        };
+
+        // Função para formatar data para nome de arquivo (DDMM)
+        const formatarDataArquivo = (dataString) => {
+            if (!dataString) return '';
+            const date = new Date(dataString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            return `${day}${month}`;
+        };
+
+        // Função para adicionar cabeçalho em todas as páginas
+        const addHeader = () => {
+            pdfDoc.setFontSize(14);
+            pdfDoc.setFont(undefined, 'bold');
+            pdfDoc.setTextColor(44, 62, 80);
+            pdfDoc.text("PRECIOSA MODAS", margin, y);
+            pdfDoc.setFontSize(10);
+            pdfDoc.text("A Elegância que Valoriza Você!", pdfDoc.internal.pageSize.width - margin, y, { align: "right" });
+            y += 8;
+
+            pdfDoc.setDrawColor(231, 76, 60);
+            pdfDoc.line(margin, y, pdfDoc.internal.pageSize.width - margin, y);
+            y += 10;
+        };
+
+        // Função para adicionar informações do cliente
+        const addClientInfo = () => {
+            // *** INÍCIO DA CORREÇÃO DE ENDEREÇO ***
+            // Define um fallback para 'endereço' se for undefined
+            const endereco = clienteAtual.endereço || {}; 
+            // Define fallbacks para as propriedades de endereço
+            const rua = endereco.rua || 'Não informado';
+            const n_casa = endereco.n_casa || 'S/N';
+            const bairro = endereco.bairro || 'Não informado';
+            const pontodereferencia = endereco.pontodereferencia || 'Não informado';
+            // *** FIM DA CORREÇÃO DE ENDEREÇO ***
+            
+            pdfDoc.setFontSize(9);
+            pdfDoc.setFont(undefined, 'bold');
+            pdfDoc.text("DADOS DO CLIENTE:", margin, y);
+            y += 6;
+            
+            pdfDoc.setFont(undefined, 'normal');
+            // Coluna 1. Usa fallbacks para evitar crash se o campo estiver vazio
+            pdfDoc.text(`Nome: ${clienteAtual.nome || 'Não informado'}`, margin, y);
+            pdfDoc.text(`CPF: ${clienteAtual.cpf || 'Não informado'}`, margin, y + 6);
+            pdfDoc.text(`Nasc: ${clienteAtual.datadenasc || 'Não informado'}`, margin, y + 12);
+            
+            // Coluna 2
+            pdfDoc.text(`Contato: ${clienteAtual.contato1 || 'Não informado'}`, margin + 130, y);
+            if (clienteAtual.contato2) pdfDoc.text(`Contato: ${clienteAtual.contato2 || 'Não informado'}`, margin + 130, y + 6);
+            pdfDoc.text(`RG: ${clienteAtual.rg || 'Não informado'}`, margin + 130, y + 12);
+            
+            // Usa as variáveis corrigidas
+            const enderecoCompacto = `${rua}, ${n_casa} - ${bairro}`;
+            pdfDoc.text(`Endereço: ${enderecoCompacto}`, margin, y + 18);
+            if (endereco.pontodereferencia) {
+                pdfDoc.text(`Ref.: ${pontodereferencia}`, margin + 130, y + 18);
+            }
+            y += 30;
+
+            // Informações da venda (usando dataAcerto com +1 dia)
+            pdfDoc.text(`Vendedor: ${vendedorNome}`, margin, y);
+            pdfDoc.text(`Data Acerto: ${formatarDataBrasileira(dataAcerto)}`, pdfDoc.internal.pageSize.width - margin, y, { align: "right" });
+            y += 10;
+        };
+
+
+        // Função para adicionar nova página
+        const addNewPage = () => {
+            pdfDoc.addPage();
+            currentPage++;
+            y = 15;
+            addHeader();
+            
+            pdfDoc.setFontSize(9);
+            pdfDoc.text(`Continuação: ${clienteAtual.nome} (CPF: ${clienteAtual.cpf || '---'})`, margin, y);
+            y += 10;
+            
+            addTableHeader();
+        };
+
+        // Função para adicionar cabeçalho da tabela
+        const addTableHeader = () => {
+            const cols = {
+                produto: margin,
+                qtd: 120,
+                preco: 145,
+                total: 170
+            };
+
+            pdfDoc.setFont(undefined, 'bold');
+            pdfDoc.text("PRODUTO", cols.produto, y);
+            pdfDoc.text("QTD", cols.qtd, y, { align: "right" });
+            pdfDoc.text("PREÇO", cols.preco, y, { align: "right" });
+            pdfDoc.text("TOTAL", cols.total, y, { align: "right" });
+            y += 5;
+
+            pdfDoc.setDrawColor(200, 200, 200);
+            pdfDoc.line(margin, y, pdfDoc.internal.pageSize.width - margin, y);
+            y += 8;
+        };
+
+        // Adiciona cabeçalho e informações do cliente na primeira página
+        addHeader();
+        addClientInfo();
+        addTableHeader();
+
+        // Configurações da tabela
+        const cols = {
+            produto: margin,
+            qtd: 120,
+            preco: 145,
+            total: 170
+        };
+
+        // Renderiza todos os produtos
+        let totalGeral = 0;
+        for (const kit of kits) {
+            // Adiciona validação para garantir que kit.produtos é um array antes de iterar
+            if (!Array.isArray(kit.produtos)) continue;
+            
+            for (const produto of kit.produtos) {
+                if (y > pageHeight - 30) {
+                    addNewPage();
+                }
+                const precoNumerico = parsePrice(produto.preco);
+                const totalProduto = produto.quantidade * precoNumerico;
+                totalGeral += totalProduto;
+                
+                let nomeProduto = produto.nome || 'Produto';
+                if (produto.tipo === "adicional") {
+                    nomeProduto = nomeProduto + " - ADC";
+                }
+                
+                if (nomeProduto.length > 28) {
+                    nomeProduto = nomeProduto.substring(0, 25) + '...';
+                }
+                
+                pdfDoc.setFontSize(8);
+                pdfDoc.setFont(undefined, 'normal');
+                pdfDoc.text(nomeProduto, cols.produto, y);
+                pdfDoc.text(produto.quantidade.toString(), cols.qtd, y, { align: "right" });
+                pdfDoc.text(`R$ ${precoNumerico.toFixed(2)}`, cols.preco, y, { align: "right" });
+                pdfDoc.text(`R$ ${totalProduto.toFixed(2)}`, cols.total, y, { align: "right" });
+                y += 5;
+            }
+        }
+
+        // Adiciona o total geral
+        if (y > pageHeight - 30) {
+            addNewPage();
+        }
+
+        pdfDoc.setDrawColor(150, 150, 150);
+        pdfDoc.line(margin, y + 2, pdfDoc.internal.pageSize.width - margin, y + 2);
+        y += 8;
+
+        pdfDoc.setFontSize(10);
+        pdfDoc.setFont(undefined, 'bold');
+        pdfDoc.text(`TOTAL: R$ ${totalGeral.toFixed(2)}`, cols.total, y, { align: "right" });
+        y += 15;
+
+        // Assinaturas
+        const centerX = pdfDoc.internal.pageSize.width / 2;
+        y += 10;
+
+        if (y > pageHeight - 30) {
+            addNewPage();
+        }
+
+        const nomeClienteAssinatura = clienteAtual.nome || 'Cliente';
+        const assinaturaWidth = 60;
+        pdfDoc.line(centerX - assinaturaWidth - 10, y, centerX - 10, y);
+        pdfDoc.setFontSize(8);
+        pdfDoc.text(nomeClienteAssinatura.split(' ')[0] + " " + nomeClienteAssinatura.split(' ').pop(), centerX - assinaturaWidth/2 - 10, y + 5, { align: "center" });
+        pdfDoc.text("(Cliente)", centerX - assinaturaWidth/2 - 10, y + 10, { align: "center" });
+
+        pdfDoc.line(centerX + 10, y, centerX + assinaturaWidth + 10, y);
+        pdfDoc.text(vendedorNome, centerX + assinaturaWidth / 2 + 10, y + 5, { align: "center" });
+        pdfDoc.text("(Vendedor)", centerX + assinaturaWidth/2 + 10, y + 10, { align: "center" });
+
+        // Rodapé
+        const totalPages = pdfDoc.internal.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+            pdfDoc.setPage(i);
+            pdfDoc.setFontSize(7);
+            pdfDoc.setTextColor(100, 100, 100);
+            pdfDoc.text(`Página ${i} de ${totalPages}`, pdfDoc.internal.pageSize.width - margin, pdfDoc.internal.pageSize.height - 10, { align: "right" });
+            pdfDoc.text(`Documento gerado em ${new Date().toLocaleString()} - Preciosa Modas`, margin, pdfDoc.internal.pageSize.height - 10);
+        }
+
+        // Salvar o PDF
+        const fileName = `${(clienteAtual.nome || 'Cliente').substring(0, 15).replace(/\s+/g, ' ')} - ${formatarDataArquivo(dataAcerto)}.pdf`;
+        pdfDoc.save(fileName);
+
+    } catch (error) {
+        console.error("Erro ao gerar PDF:", error);
+        alert("Erro ao gerar PDF: " + error.message);
+    }
+};  
+document.getElementById('gerarPDFButton').addEventListener('click', gerarPDF);
+
+
+const gerarTodosPDF = async () => {
+    const empresaId = auth.currentUser.uid;
+    const vendedorId = params.get('vendedorId');
+    const praçaId = params.get('praçaId');
+
+    // Buscar todos os clientes
+    const clientes = await buscarClientes(empresaId, vendedorId, praçaId);
+    if (clientes.length === 0) {
+        alert("Nenhum cliente encontrado.");
+        return;
+    }
+
+    const doc = new window.jspdf.jsPDF('l', 'mm', 'A4');
+    const larguraSecao = 90; // Largura para cada cliente
+    const margem = 10;
+    const alturaCabecalho = 25;
+    
+    // Função para adicionar marca e slogan
+    const adicionarCabecalho = () => {
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(150, 0, 150);
+        doc.text("PRECIOSA MODAS", doc.internal.pageSize.width / 2, 10, { align: 'center' });
+        
+        doc.setFontSize(10);
+        doc.setFont(undefined, 'italic');
+        doc.setTextColor(100, 100, 100);
+        doc.text("A Elegância que Valoriza Você!", doc.internal.pageSize.width / 2, 15, { align: 'center' });
+        
+        doc.setTextColor(0, 0, 0);
+        doc.setFont(undefined, 'normal');
+    };
+
+    // Adiciona cabeçalho na primeira página
+    adicionarCabecalho();
+    
+    let yBase = alturaCabecalho + 5;
+    let clienteCount = 0;
+
+    for (const cliente of clientes) {
+        const kits = await buscarKits(empresaId, vendedorId, praçaId, cliente.id);
+        const coluna = clienteCount % 3;
+        const x = margem + (coluna * larguraSecao);
+        
+        // Altura dinâmica baseada nos produtos
+        let alturaCliente = 20; // Altura base (info cliente + cabeçalhos)
+        let totalProdutos = kits.reduce((acc, kit) => acc + (kit.produtos?.length || 0), 0);
+        alturaCliente += totalProdutos * 4; // 4mm por produto
+        
+        // Verifica se precisa de nova página antes de começar o cliente
+        if (coluna === 0 && yBase + alturaCliente > doc.internal.pageSize.height - margem) {
+            doc.addPage();
+            adicionarCabecalho();
+            yBase = alturaCabecalho + 1;
+        }
+        
+        // Desenha o bloco do cliente
+        doc.setDrawColor(200, 200, 200);
+        doc.rect(x, yBase, larguraSecao - 5, Math.min(alturaCliente, doc.internal.pageSize.height - yBase - margem));
+
+        // Informações do cliente
+        doc.setFontSize(9);
+        doc.setFont(undefined, 'bold');
+        doc.text(`${cliente.nome || 'Desconhecido'}`, x + 3, yBase + 5);
+        doc.setFont(undefined, 'normal');
+        
+        doc.setFontSize(8);
+        doc.text(`CPF: ${cliente.cpf || 'Não informado'}`, x + 3, yBase + 10);
+        doc.text(`Contato: ${cliente.contato1 || 'Não informado'}`, x + 3, yBase + 14);
+
+        // Lista de produtos
+        let yProduto = yBase + 20;
+        let produtosRestantes = totalProdutos;
+        let paginaAtual = doc.internal.getNumberOfPages();
+        
+        if (kits.length > 0) {
+            for (const kit of kits) {
+                if (Array.isArray(kit.produtos)) {
+                    for (const produto of kit.produtos) {
+                        // Verifica se precisa de nova página
+                        if (yProduto + 4 > doc.internal.pageSize.height - margem) {
+                            doc.addPage();
+                            adicionarCabecalho();
+                            paginaAtual++;
+                            yProduto = alturaCabecalho + 5;
+                            
+                            // Adiciona identificação do cliente em páginas adicionais
+                            doc.setFontSize(8);
+                            doc.text(`Continuação: ${cliente.nome} (CPF: ${cliente.cpf || '---'})`, margem, yProduto);
+                            yProduto += 10;
+                        }
+                        
+                        const precoNumerico = parsePrice(produto.preco);
+                        const total = produto.quantidade * precoNumerico;
+
+                        doc.setFontSize(7);
+                        doc.text(produto.nome?.substring(0, 20) || 'Produto', x + 3, yProduto);
+                        doc.text(produto.quantidade.toString(), x + 50, yProduto, { align: "right" });
+                        doc.text(`R$ ${precoNumerico.toFixed(2)}`, x + 65, yProduto, { align: "right" });
+                        doc.text(`R$ ${total.toFixed(2)}`, x + 80, yProduto, { align: "right" });
+                        
+                        yProduto += 4;
+                        produtosRestantes--;
+                    }
+                }
+            }
+        } else {
+            doc.setFontSize(7);
+            doc.text("Nenhum produto encontrado", x + 3, yProduto);
+        }
+
+        // Atualiza posição Y para o próximo cliente
+        if (coluna === 2) {
+            yBase = Math.max(yBase, yProduto) + 10;
+        }
+        
+        clienteCount++;
+        
+        // Verifica se precisa de nova página para os próximos clientes
+        if (clienteCount % 3 === 0 && clienteCount < clientes.length) {
+            if (yBase > doc.internal.pageSize.height - 50) {
+                doc.addPage();
+                adicionarCabecalho();
+                yBase = alturaCabecalho + 5;
+            }
+        }
+    }
+
+    doc.save(`Preciosa_Modas_Relatorio_Completo_${new Date().toISOString().slice(0,10)}.pdf`);
+};
+document.getElementById('gerarTodosPDFButton').addEventListener('click', gerarTodosPDF);
+        const gerarPDFVendas = async () => {
+            const empresaId = auth.currentUser.uid;
+            const vendedorId = params.get('vendedorId');
+            const praçaId = params.get('praçaId');
+
+            const clientes = await buscarClientes(empresaId, vendedorId, praçaId);
+            const doc = new window.jspdf.jsPDF('p', 'mm', 'a4');
+            let y = 20; // Começar um pouco mais abaixo para o cabeçalho
+            const pageHeight = doc.internal.pageSize.height;
+
+            // Cabeçalho
+            doc.setFontSize(12);
+            doc.text("Relatório de Vendas", 10, y);
+            y += 10;
+            doc.text(`Data: ${new Date().toLocaleDateString('pt-BR')}`, 10, y);
+            y += 10;
+            doc.line(10, y, 200, y); // Linha separadora
+            y += 5;
+
+            // Buscar kits de todos os clientes em paralelo
+            const kitsPromises = clientes.map(cliente => buscarKits(empresaId, vendedorId, praçaId, cliente.id));
+            const kitsResultados = await Promise.all(kitsPromises);
+
+            // Ordenar clientes
+            const clientesComKits = clientes.map((cliente, index) => ({
+                cliente,
+                kits: kitsResultados[index]
+            })).sort((a, b) => (a.kits.length === 0) ? 1 : (b.kits.length === 0) ? -1 : 0);
+
+            for (const { cliente, kits } of clientesComKits) {
+                doc.setFontSize(10);
+                doc.text(`Cliente: ${cliente.nome || 'Desconhecido'}`, 10, y);
+                y += 5;
+                
+                let totalKit = 0;
+                let totalVendas = 0;
+                let comissao = 0;
+                let vendasBrutas = 0;
+
+
+                if (kits.length > 0) {
+                    kits.forEach(kit => {
+                        kit.produtos.forEach(produto => {
+                            const precoNumerico = parsePrice(produto.preco);
+                            if (isNaN(precoNumerico)) return;
+
+                            totalKit += produto.quantidade * precoNumerico;
+                            
+                            if (produto.venda > 0) {
+                                const totalProduto = produto.venda * precoNumerico;
+                                totalVendas += totalProduto;
+                                
+                                doc.text(`- ${produto.nome || 'Sem nome'} (Qtd: ${produto.venda})`, 10, y);
+                                doc.text(`R$ ${totalProduto.toFixed(2)}`, 190, y, { align: "right" });
+                                y += 4;
+                            }
+                        });
+                        vendasBrutas += (kit.valorBruto) ? parsePrice(kit.valorBruto) : 0;
+                        comissao += (kit.comissao) ? parsePrice(kit.comissao) : 0;
+                    });
+                } else {
+                    doc.text("Nenhum produto vendido.", 10, y);
+                    y += 4;
+                }
+
+                // Informações adicionais
+                doc.text(`Total do Kit: R$ ${totalKit.toFixed(2)}`, 10, y);
+                y += 4;
+                doc.text(`Total das Vendas: R$ ${totalVendas.toFixed(2)}`, 10, y);
+                y += 4;
+                doc.text(`Comissão: R$ ${comissao.toFixed(2)}`, 10, y);
+                y += 4;
+                doc.text(`Venda Bruta: R$ ${vendasBrutas.toFixed(2)}`, 10, y);
+                y += 10;
+
+                // Verifica se precisa mudar de página
+                if (y > pageHeight - 20) {
+                    doc.addPage();
+                    y = 10; // Reiniciar Y
+                }
+            }
+
+            // Rodapé
+            doc.setFontSize(8);
+            doc.text("Contato: contato@empresa.com", 10, pageHeight - 10);
+            doc.save("relatorio_vendas.pdf");
+        };
+
+        // Adicione o evento ao botão que gera o PDF de vendas
+        document.getElementById('gerarPDFButtonvendas').addEventListener('click', gerarPDFVendas);
+        // Função para atualizar os clientes
+        const buscarDadosFaltando = async (empresaId, vendedorId, clienteId) => {
+            const clienteRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'todasclientes', clienteId);
+            const clienteData = await getDoc(clienteRef);
+
+            if (!clienteData.exists()) {
+                console.log(`Cliente ${clienteId} não encontrado em todasclientes.`);
+                return null;
+            }
+
+            console.log(`Dados encontrados para ${clienteId}:`, clienteData.data());
+            return clienteData.data(); // Retorna os dados encontrados
+        };
+
+        const atualizarClientes = async () => {
+            const empresaId = auth.currentUser.uid;
+
+            const clientes = await buscarClientes(empresaId, vendedorId, praçaId);
+
+            for (const cliente of clientes) {
+                const clienteRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'clientes', cliente.id);
+                const clienteData = await getDoc(clienteRef);
+
+                // Verifica se o cliente não possui dados relevantes
+                if (!clienteData.exists() ||
+                    !clienteData.data().contato1 ||
+                    !clienteData.data().contato2 ||
+                    !clienteData.data().coordenadas ||
+                    !clienteData.data().coordenadas.latitude ||
+                    !clienteData.data().coordenadas.longitude ||
+                    !clienteData.data().cpf ||
+                    !clienteData.data().datadenasc ||
+                    !clienteData.data().endereco ||
+                    !clienteData.data().endereco.bairro ||
+                    !clienteData.data().endereco.cep ||
+                    !clienteData.data().endereco.n_casa ||
+                    !clienteData.data().endereco.pontodereferencia ||
+                    !clienteData.data().endereco.rua ||
+                    !clienteData.data().rg ||
+                    !clienteData.data().nome) {
+
+                    console.log(`Cliente sem dados relevantes: ID ${cliente.id}`);
+
+                    // Busca os dados faltando na coleção todasclientes
+                    const dadosFaltando = await buscarDadosFaltando(empresaId, vendedorId, cliente.id);
+                    console.log(`Dados faltando para ID ${cliente.id}:`, dadosFaltando); // Log dos dados faltantes
+
+                    // Atualiza o documento do cliente se houver dados
+                    if (dadosFaltando && Object.keys(dadosFaltando).length > 0) {
+                        await updateDoc(clienteRef, dadosFaltando);
+                        console.log(`Dados atualizados para o cliente: ${cliente.nome || 'Desconhecido'}`);
+                    } else {
+                        console.log(`Nenhum dado encontrado para atualizar o cliente: ${cliente.nome || 'Desconhecido'}`);
+                    }
+                } else {
+                    console.log(`Cliente ${cliente.nome} já possui todos os dados relevantes.`);
+                }
+            }
+        }; document.getElementById('atualizarClientesButton').addEventListener('click', atualizarClientes);
+    </script>
+</body>
+
+</html>

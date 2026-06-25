@@ -1,0 +1,199 @@
+/* Reset de margem e padding */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Estilização do corpo */
+body {
+    font-family: "Afacad Flux", serif;
+    background-image: url('./REVENDA1.jpg');
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100vh;
+    padding: 0 20px; /* Padding lateral para dispositivos móveis */
+}
+
+/* Estilização do formulário */
+main {
+    background-color: rgba(21, 21, 21, 0.8);
+    border-radius: 10px;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+    padding: 30px;
+    width: 100%; /* Ajusta a largura para 100% */
+    max-width: 410px;
+    margin: 20px 0; /* Margem superior e inferior */
+    margin-left: 170px; /* Margem à esquerda */
+}
+
+/* Estilização do subtítulo do formulário */
+h2 {
+    font-size: 30px;
+    color: #c1c1c1;
+    margin-bottom: 10px;
+}
+
+/* Estilização dos campos de entrada */
+input[type="email"],
+input[type="password"] {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 20px;
+    border: 1px solid #444;
+    border-radius: 6px;
+    transition: border-color 0.3s;
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
+}
+
+/* Efeito de foco nos campos de entrada */
+input[type="email"]:focus,
+input[type="password"]:focus {
+    border-color: #c1c1c1;
+    outline: none;
+}
+
+/* Estilização do botão "Mostrar/Ocultar" */
+.password-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+/* Estilização do botão "Mostrar/Ocultar" */
+#togglePassword {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #c1c1c1;
+    cursor: pointer;
+    padding: 0;
+    height: 24px;
+    width: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#togglePassword:hover {
+    color: #ffffff; /* Muda a cor ao passar o mouse */
+}
+
+/* Estilo do ícone */
+.icon {
+    width: 100%;
+    height: 100%;
+}
+
+/* Estilização do botão principal */
+button {
+    background-color: #2c2b2b;
+    color: rgb(21, 21, 21);
+    border: none;
+    padding: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    width: 100%;
+    font-weight: bold;
+    transition: background-color 0.3s;
+}
+
+button:hover {
+    background-color: #c1c1c1;
+}
+
+/* Estilização da mensagem de erro */
+#error-message {
+    margin-top: 10px;
+    font-weight: bold;
+    color: red;
+}
+
+/* Estilização dos links */
+p a {
+    color: #c1c1c1;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+p a:hover {
+    text-decoration: underline;
+    color: #c1c1c1;
+}
+/* Estilos para o overlay de carregamento */
+#loadingOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(18, 18, 18, 0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+/* Estilos para o loader */
+.loader {
+    border-top: 4px solid #2ecc71; /* Cor do loader */
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+}
+
+/* Animação do loader */
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+/* Consultas de mídia para responsividade */
+@media (max-width: 768px) {
+    h2 {
+        font-size: 24px; /* Reduz o tamanho do subtítulo */
+    }
+
+    main {
+        margin: 0 auto; /* Centraliza o formulário */
+    }
+
+    body {
+        background-position: right 20px;
+    }
+
+    input[type="email"],
+    input[type="password"],
+    button {
+        padding: 10px; /* Ajusta o padding dos inputs e botão */
+    }
+}
+
+@media (max-width: 480px) {
+    h2 {
+        font-size: 20px; /* Tamanho reduzido para telas pequenas */
+    }
+
+    main {
+        margin: 0 auto; /* Centraliza o formulário */
+    }
+
+    body {
+        background-position: right 20px;
+    }
+}
+
+/* Estilização do campo de senha */
+#password {
+    width: 100%;
+    padding: 12px 40px 12px 12px; /* Ajuste do padding para dar espaço ao ícone */
+    border-radius: 6px;
+}

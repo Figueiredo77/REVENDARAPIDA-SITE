@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendedores - Revenda Rápida</title>
+    <link rel="stylesheet" href="vendedores.css">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+
+</head>
+<body>
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Gerenciar Vendedores</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Inicio</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="produtos.html">Acerto</a></li>
+                <li><a href="praças.html">Outros</a></li>
+            </ul>
+        </nav>
+        </header>
+    <main>
+        <section id="vendedoresSection" class="vendedores-section">
+            <div class="form-container">
+                <div class="vendedor-box">
+                    <h3>Adicionar Vendedor</h3>
+                    <form id="addVendedorForm" class="vendedor-form">
+                        <div class="form-flex-container">
+                            <!-- Seção de Informações Pessoais -->
+                            <fieldset class="personal-info">
+                                <legend>Informações Pessoais</legend>
+                                <div class="form-group">
+                                    <label for="vendedorNome">Nome*:</label>
+                                    <input type="text" id="vendedorNome" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vendedorEmail">E-mail:</label>
+                                    <input type="email" id="vendedorEmail">
+                                </div>
+                                <div class="form-group">
+                                    <label for="vendedorContato">Contato*:</label>
+                                    <input type="text" id="vendedorContato" maxlength="15" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vendedorCPF">CPF*:</label>
+                                    <input type="text" id="vendedorCPF" maxlength="14" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vendedorRG">RG:</label>
+                                    <input type="text" id="vendedorRG" maxlength="12">
+                                </div>
+                                <div class="form-group">
+                                    <label for="vendedorDataNasc">Data de Nascimento*:</label>
+                                    <input type="date" id="vendedorDataNasc" required>
+                                </div>
+                            </fieldset>
+
+                            <!-- Seção de Endereço -->
+                            <fieldset class="address-info">
+                                <legend>Endereço</legend>
+                                <div class="form-group">
+                                    <label for="vendedorBairro">Bairro*:</label>
+                                    <input type="text" id="vendedorBairro" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vendedorCEP">CEP*:</label>
+                                    <input type="text" id="vendedorCEP" maxlength="9" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vendedorCidade">Cidade*:</label>
+                                    <input type="text" id="vendedorCidade" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vendedorRua">Rua*:</label>
+                                    <input type="text" id="vendedorRua" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vendedorNumeroCasa">Número da Casa*:</label>
+                                    <input type="text" id="vendedorNumeroCasa" required>
+                                </div>
+                            </fieldset>
+                        </div>
+
+                        <button type="submit">Adicionar</button>
+                        <p id="message" class="message"></p>
+                    </form>
+                </div>
+            </div>
+        </section>
+<main>
+        <div class="list-container">
+            <h2>Vendedores Cadastrados</h2>
+            <ul id="vendedoresList" class="vendedores-list">
+                <li>
+                    <div class="vendedor-info">
+                    </div>
+                    <button class="remove-button">Remover</button>
+                </li>
+            </ul>
+        </div>
+    </main>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import { collection, getDocs, addDoc, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        // Verifica se o usuário está autenticado
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userId = user.uid;
+                await carregarVendedores(userId);
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+
+        // Função para permitir apenas números
+        function permitirSomenteNumeros(event) {
+            const regex = /[^0-9]/g;
+            event.target.value = event.target.value.replace(regex, '');
+        }
+
+        // Funções para formatar CPF, CEP e Contato
+        function formatarCPF(event) {
+            let value = event.target.value.replace(/\D/g, '');
+            if (value.length <= 11) {
+                value = value.replace(/(\d{3})(\d)/, '$1.$2');
+                value = value.replace(/(\d{3})(\d)/, '$1.$2');
+                value = value.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+            }
+            event.target.value = value;
+        }
+
+        function formatarCEP(event) {
+            let value = event.target.value.replace(/\D/g, '');
+            if (value.length <= 8) {
+                value = value.replace(/(\d{5})(\d)/, '$1-$2');
+            }
+            event.target.value = value;
+        }
+
+        function formatarContato(event) {
+            let value = event.target.value.replace(/\D/g, '');
+            if (value.length <= 11) {
+                value = value.replace(/(\d{2})(\d)/, '($1) $2');
+                value = value.replace(/(\d{5})(\d{1,4})$/, '$1-$2');
+            }
+            event.target.value = value;
+        }
+
+        // Adicionar os eventos de formatação
+        document.getElementById('vendedorCPF').addEventListener('input', permitirSomenteNumeros);
+        document.getElementById('vendedorCPF').addEventListener('input', formatarCPF);
+
+        document.getElementById('vendedorCEP').addEventListener('input', permitirSomenteNumeros);
+        document.getElementById('vendedorCEP').addEventListener('input', formatarCEP);
+
+        document.getElementById('vendedorContato').addEventListener('input', permitirSomenteNumeros);
+        document.getElementById('vendedorContato').addEventListener('input', formatarContato);
+
+        // Função para carregar vendedores
+        async function carregarVendedores(empresaId) {
+            const vendedoresRef = collection(db, 'empresas', empresaId, 'vendedores');
+            const snapshot = await getDocs(vendedoresRef);
+            const vendedoresList = document.getElementById('vendedoresList');
+            vendedoresList.innerHTML = '';
+
+            snapshot.forEach(doc => {
+    const vendedorData = doc.data();
+    const li = document.createElement('li');
+    li.className = 'vendedor-item';
+
+    li.innerHTML = `
+        <div class="vendedor-background">
+            <div class="vendedor-info">
+                <strong>Nome:</strong> ${vendedorData.nome}<br>
+                <strong>E-mail:</strong> ${vendedorData.email}<br>
+                <strong>Código:</strong> ${vendedorData.codigo}<br>
+                <a class="detalhe-link" href="vendedoresdetalhes.html?id=${doc.id}">Ver detalhes</a>
+            </div>
+            <button class="remove-button" data-id="${doc.id}">Remover</button>
+        </div>
+    `;
+
+    vendedoresList.appendChild(li);
+});
+
+            // Adicionar eventos para os botões de remover
+            const removeButtons = document.querySelectorAll('.remove-button');
+            removeButtons.forEach(button => {
+                button.addEventListener('click', async (event) => {
+                    const vendedorId = event.target.dataset.id;
+                    await removerVendedor(empresaId, vendedorId);
+                    carregarVendedores(empresaId);
+                });
+            });
+        }
+
+        // Função para remover vendedor
+        async function removerVendedor(empresaId, vendedorId) {
+            const vendedorDocRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId);
+            await deleteDoc(vendedorDocRef);
+            alert("Vendedor removido com sucesso!");
+        }
+
+        // Lidar com o formulário de adicionar vendedor
+        document.getElementById('addVendedorForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const nome = document.getElementById('vendedorNome').value.trim();
+            const email = document.getElementById('vendedorEmail').value.trim();
+            const contato = document.getElementById('vendedorContato').value.replace(/\D/g, '');
+            const cpf = document.getElementById('vendedorCPF').value.replace(/\D/g, '');
+            const rg = document.getElementById('vendedorRG').value.replace(/\D/g, '');
+            const dataNasc = document.getElementById('vendedorDataNasc').value;
+            const bairro = document.getElementById('vendedorBairro').value.trim();
+            const cep = document.getElementById('vendedorCEP').value.replace(/\D/g, '');
+            const cidade = document.getElementById('vendedorCidade').value.trim();
+            const rua = document.getElementById('vendedorRua').value.trim();
+            const numeroCasa = document.getElementById('vendedorNumeroCasa').value.trim();
+
+            if (!nome || !contato || !cpf || !dataNasc || !bairro || !cep || !cidade || !rua || !numeroCasa) {
+                document.getElementById('message').innerText = "Por favor, preencha todos os campos obrigatórios.";
+                return;
+            }
+
+            const user = auth.currentUser;
+            if (user) {
+                const userId = user.uid;
+
+                try {
+                    const vendedorData = {
+                        nome,
+                        email,
+                        contato,
+                        cpf,
+                        rg,
+                        dataNasc,
+                        bairro,
+                        cep,
+                        cidade,
+                        rua,
+                        numeroCasa,
+                        codigo: String(Math.floor(10000000 + Math.random() * 90000000)) // Gerando um código aleatório de 8 dígitos
+                    };
+                    await addDoc(collection(db, 'empresas', userId, 'vendedores'), vendedorData);
+                    alert("Vendedor adicionado com sucesso!");
+                    document.getElementById('addVendedorForm').reset(); // Limpa o formulário
+                    carregarVendedores(userId); // Atualiza a lista de vendedores
+                } catch (error) {
+                    console.error("Erro ao adicionar vendedor: ", error);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

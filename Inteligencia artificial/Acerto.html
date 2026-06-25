@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acerto - Revenda Rápida</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Afacad Flux', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #0a0a0a;
+            color: #ffffff;
+            padding: 10px 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            height: 50px;
+            margin-bottom: 20px;
+        }
+
+        header .logo {
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #c6ac8f;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+
+        header h1 {
+            font-size: 1rem;
+            font-weight: normal;
+            color: #ffffff;
+            margin: 0;
+            flex-grow: 1;
+            text-align: center;
+        }
+
+        header nav ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            gap: 10px;
+        }
+
+        header nav ul li a {
+            color: #ffffff;
+            text-decoration: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background-color 0.3s, color 0.3s;
+            position: relative;
+        }
+
+        header nav ul li a::after {
+            content: '';
+            display: block;
+            width: 0;
+            height: 2px;
+            background: #c6ac8f;
+            transition: width 0.3s;
+            margin: auto;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+        }
+
+        header nav ul li a:hover::after {
+            width: 100%;
+        }
+
+        header nav ul li a:hover {
+            color: #c6ac8f;
+        }
+
+        .logo-img {
+            max-width: 110px;
+            vertical-align: middle;
+            margin-right: 10px;
+        }
+
+        .infoSection {
+            margin: 20px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #f2f2f2;
+        }
+
+        .calculations {
+            margin: 20px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .calculations input {
+            width: 100px;
+            margin-left: 10px;
+        }
+
+        .deposit-history {
+            margin-left: 20px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+            width: 300px;
+        }
+
+        .deposit-history ul {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        .deposit-history li {
+            margin: 5px 0;
+            padding: 5px;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Acerto do vendedor</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Inicio</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="produtos.html">Acerto</a></li>
+                <li><a href="praças.html">Outros</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div id="infoContainer"></div>
+    </main>
+
+    <script type="module">
+        import { db } from './firebaseConfig.js';
+        import { collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        const infoContainer = document.getElementById('infoContainer');
+
+        const params = new URLSearchParams(window.location.search);
+        const empresaId = params.get('empresaId');
+        const vendedorId = params.get('vendedorId');
+        const praçaId = params.get('praçaId');
+
+        console.log('IDs capturados:', { empresaId, vendedorId, praçaId });
+
+        async function renderizarInformacoes() {
+            if (!empresaId || !vendedorId || !praçaId) {
+                infoContainer.innerHTML = `<div class="infoSection"><h3>Erro</h3><p>IDs não fornecidos na URL.</p></div>`;
+                console.error('IDs não fornecidos na URL:', { empresaId, vendedorId, praçaId });
+                return;
+            }
+
+            console.log('Iniciando a busca de informações para:', { empresaId, vendedorId, praçaId });
+
+            try {
+                const praçaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId);
+                const praçaDoc = await getDoc(praçaRef);
+
+                if (praçaDoc.exists()) {
+                    const praçaData = praçaDoc.data();
+                    console.log('Dados da Praça encontrados:', praçaData);
+
+                    // Verificar se totalCarga é um número
+                    const totalCarga = typeof praçaData.totalCarga === 'number'
+                        ? praçaData.totalCarga
+                        : parseFloat(praçaData.totalCarga.replace(',', '.')) || 0;
+
+                    infoContainer.innerHTML = `
+                <div class="infoSection">
+                    <h3>Informações da Praça</h3>
+                    <p><strong>Cidade:</strong> ${praçaData.cidade}</p>
+                    <p><strong>Data de Início:</strong> ${praçaData.dataInicio}</p>
+                    <p><strong>Data de Acerto:</strong> ${praçaData.dataAcerto}</p>
+                    <p><strong>Total Carga:</strong> ${formatarValor(totalCarga)}</p>
+                </div>
+            `;
+
+                    // Busca os produtos da praça
+                    const produtosRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'produtos');
+                    const produtosDoc = await getDocs(produtosRef);
+                    const produtos = [];
+
+produtosDoc.forEach(doc => {
+    const produtoData = doc.data();
+    const precoNumerico = parseFloat(produtoData.preco.replace('R$ ', '').replace(',', '.')) || 0;
+    const quantidadeNumerica = parseInt(produtoData.quantidade, 10) || 0;
+    const devolucaoNumerica = parseInt(produtoData.devolucao, 10) || 0; // PEGA DIRETO DO DOCUMENTO DO PRODUTO
+
+    produtos.push({
+        id: doc.id,
+        nome: produtoData.nome,
+        preco: precoNumerico,
+        quantidade: quantidadeNumerica,
+        semComissao: produtoData.semComissao,
+        devolucao: devolucaoNumerica // ARMAZENA NO OBJETO PRODUTO
+    });
+});
+
+
+                    // Ordena os produtos pelo nome
+                    produtos.sort((a, b) => a.nome.localeCompare(b.nome));
+                    console.log('Produtos encontrados:', produtos);
+
+
+// Inicialização da variável kitsData
+const kitsData = [];
+
+// Agregar vendas dos produtos
+const clientesRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'clientes');
+const clientesDocs = await getDocs(clientesRef);
+const vendasAggregadas = {};
+
+// Loop pelos clientes
+for (const clienteDoc of clientesDocs.docs) {
+    const clienteId = clienteDoc.id;
+    const kitsRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'clientes', clienteId, 'kits');
+    const kitsDocs = await getDocs(kitsRef);
+
+    kitsDocs.forEach(kitDoc => {
+        const kitProdutos = kitDoc.data().produtos || [];
+        kitsData.push(...kitProdutos); // Armazena os produtos dos kits
+
+        kitProdutos.forEach(produto => {
+            // Verifica se a quantidade de vendas é válida
+            if (typeof produto.venda === 'number' && produto.venda > 0) {
+                const produtoNome = produto.nome; // Mantém o nome original
+                if (!vendasAggregadas[produtoNome]) {
+                    vendasAggregadas[produtoNome] = {
+                        nome: produto.nome,
+                        totalVendas: 0
+                    };
+                }
+                vendasAggregadas[produtoNome].totalVendas += produto.venda; // Agrega as vendas
+            }
+        });
+    });
+}
+
+// Logar nomes dos produtos e suas vendas
+console.log('Vendas dos produtos dos kits dos clientes:');
+for (const [key, value] of Object.entries(vendasAggregadas)) {
+    console.log(`Produto: ${value.nome}, Venda: ${value.totalVendas}`);
+}
+
+// Atualiza a quantidade de venda no array de produtos
+produtos.forEach(produto => {
+    if (vendasAggregadas[produto.nome]) {
+        produto.venda = vendasAggregadas[produto.nome].totalVendas; // Adiciona vendas ao produto
+    }
+});
+// Renderiza os produtos em formato de tabela
+    infoContainer.innerHTML += `
+        <div class="infoSection">
+            <h3>Produtos e Quantidades</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Quantidade</th>
+                        <th>Adicional</th>
+                        <th>Total</th>
+                        <th>Produto</th>
+                        <th>Retorno</th>
+                        <th>Distribuição</th>
+                        <th>Devolução</th>
+                        <th>Venda</th>
+                        <th>Preço uni.</th>
+                        <th>Total Venda</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${await Promise.all(produtos.map(async (produto) => {
+                        const adicional = kitsData.filter(k => k.nome === produto.nome && k.tipo === "adicional")
+                            .reduce((acc, p) => acc + p.quantidade, 0) || 0;
+
+                        const retornoRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'cobrançadasemana', praçaId, 'produtos', produto.id);
+                        const retornoDoc = await getDoc(retornoRef);
+                        const retorno = retornoDoc.exists() ? retornoDoc.data().retorno || 0 : 0;
+
+                        const totalProduto = produto.quantidade + adicional;
+                        const distribuicao = totalProduto - retorno;
+
+                        const venda = vendasAggregadas[produto.nome] ? vendasAggregadas[produto.nome].totalVendas : 0;
+                        const totalVenda = produto.preco * venda;
+                        const totalFormatado = formatarValor(totalVenda);
+
+                        // Usa o valor de devolução diretamente do produto
+                        const devolucao = produto.devolucao || 0;
+
+                        return `
+                            <tr>
+                                <td>${produto.quantidade}</td>
+                                <td>${adicional}</td>
+                                <td>${totalProduto}</td>
+                                <td>${produto.nome}</td>
+                                <td>${retorno}</td>
+                                <td>${distribuicao}</td>
+                                <td>${devolucao}</td>
+                                <td>${venda}</td>
+                                <td>${formatarValor(produto.preco)}</td>
+                                <td>${totalFormatado}</td>
+                            </tr>
+                        `;
+                    })).then(rows => rows.join(''))}
+                </tbody>
+            </table>
+        </div>
+    `;
+
+// Cálculos adicionais
+const totalBruto = await produtos.reduce(async (accPromise, produto) => {
+    const acc = await accPromise;
+    const venda = vendasAggregadas[produto.nome] ? vendasAggregadas[produto.nome].totalVendas : 0;
+
+    if (venda > 0) {
+        const totalVenda = produto.preco * venda;
+        console.log(`Produto: ${produto.nome}, Venda: ${venda}, Total Venda: ${totalVenda}`);
+        return acc + totalVenda;
+    }
+
+    return acc;
+}, Promise.resolve(0));
+
+const comissao30 = totalBruto * 0.30;
+const compra = totalBruto - comissao30;
+const comissao40 = compra * 0.40;
+const totalLiquido = compra - comissao40;
+
+const totalBrutoFormatado = formatarValor(totalBruto);
+const comissao30Formatada = formatarValor(comissao30);
+const compraFormatada = formatarValor(compra);
+const comissao40Formatada = formatarValor(comissao40);
+const totalLiquidoFormatado = formatarValor(totalLiquido);
+
+// Renderiza os cálculos
+infoContainer.innerHTML += `
+    <div class="calculations">
+        <h3>Cálculos Finais</h3>
+        <div>
+            <p>Total Bruto: ${totalBrutoFormatado}</p>
+            <p>Comissão 30%: ${comissao30Formatada}</p>
+            <p>Compra: ${compraFormatada}</p>
+            <p>Comissão 40%: ${comissao40Formatada}</p>
+            <p>Total Líquido: ${totalLiquidoFormatado}</p>
+            <p>Depósito: R$ <input type="number" id="deposito" value="0" step="0.01"></p>
+            <p>Empresa: <span id="empresa"></span></p>
+        </div>
+        <div class="deposit-history">
+            <h4>Histórico de Depósitos</h4>
+            <ul id="historicoDepositos"></ul>
+        </div>
+    </div>
+`;
+
+// Atualiza o valor da empresa quando o depósito mudar
+const depositoInput = document.getElementById('deposito');
+const historicoDepositos = document.getElementById('historicoDepositos');
+
+let totalDepositos = 0; // Para acompanhar o total de depósitos
+
+const atualizarEmpresa = () => {
+    const empresa = totalLiquido - totalDepositos;
+    document.getElementById('empresa').innerText = formatarValor(empresa);
+};
+
+const adicionarDeposito = (valor) => {
+    const li = document.createElement('li');
+    li.textContent = `R$ ${formatarValor(valor)}`;
+    historicoDepositos.appendChild(li);
+    totalDepositos += valor; // Atualiza o total de depósitos
+    atualizarEmpresa(); // Atualiza o valor da empresa
+};
+
+// Adicionar ao pressionar Enter no campo de depósito
+depositoInput.addEventListener('keypress', (event) => {
+    if (event.key === 'Enter') {
+        const novoDeposito = parseFloat(depositoInput.value) || 0;
+        adicionarDeposito(novoDeposito);
+        depositoInput.value = ''; // Limpa o campo após adicionar
+    }
+});
+
+depositoInput.addEventListener('input', () => {
+    const deposito = parseFloat(depositoInput.value) || 0;
+    const empresa = totalLiquido - totalDepositos;
+    document.getElementById('empresa').innerText = formatarValor(empresa);
+});
+
+// Inicializa o valor da empresa
+atualizarEmpresa();
+                } else {
+                    console.log('Praça não encontrada');
+                    infoContainer.innerHTML = `<div class="infoSection"><h3>Erro</h3><p>Praça não encontrada.</p></div>`;
+                }
+
+            } catch (error) {
+                console.error('Erro ao buscar dados da praça:', error);
+                infoContainer.innerHTML += `<div class="infoSection"><h3>Erro</h3><p>${error.message}</p></div>`;
+            }
+        }
+
+        // Função para formatar valores monetários
+        function formatarValor(valor) {
+            return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        // Chama a função para renderizar as informações ao carregar a página
+        renderizarInformacoes();
+    </script>
+</body>
+
+</html>

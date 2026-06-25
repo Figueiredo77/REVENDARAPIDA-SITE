@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes da Praça - Revenda Rápida</title>
+    <link rel="stylesheet" href="praçasdetalhes.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.4.0/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+<header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+    <h1 >Gerenciar Praças - Detalhes</h1>
+    <nav>
+        <ul>
+            <li><a id="clientesLink" href="#"> <span>Clientes</span></a></li>
+            <li><a href="produtos.html"><span>Produtos</span></a></li>
+            <li><a id="acertoLink" href="/Acerto.html"> <span>Acerto</span></a></li>
+            <li><a href="#" id="gerarPDFButton"><span>Gerar PDF</span></a></li>
+        </ul>
+    </nav>
+</header>
+    <div id="mensagemUsuario" class="mensagem-oculta"></div>
+
+    <main>
+        <section id="detalhesPraçaSection">
+            <div id="detalhesContent"></div>
+            
+            <form id="addProdutoForm">
+                
+                <label for="produtoNome">
+                    NOME DO PRODUTO:
+                    <input type="text" id="produtoNome" autocomplete="off" required>
+                    <div id="suggestions" style="display:none;"></div>
+                </label>
+                
+                <label for="produtoQuantidade">
+                    QUANTIDADE:
+                    <input type="number" id="produtoQuantidade" required>
+                </label>
+                
+                <label for="produtoAdicional">
+                    CASO SEJA ADICIONAL, MARQUE A CAIXA ABAIXO:
+                    <input type="checkbox" id="produtoAdicional">
+                </label>
+                
+                
+                
+                <button type="submit"><i class="fas fa-plus"></i> Adicionar Produto</button>
+            </form>
+            
+            <div id="totalPraça">Total da Praça: R$ 0.00</div>
+
+            <div id="produtosContainer">
+                <section id="produtosAdicionadosSection">
+                    <button id="filterButton"><i class="fas fa-filter"></i> Filtrar</button>
+                    <input type="text" id="searchBar" placeholder="Pesquisar produtos...">
+                    
+                    <h3><i class="fas fa-box"></i> Produtos Adicionados</h3>
+                    
+                    <ul id="produtosList">
+                        </ul>
+                    
+                    <button id="saveAllButton"><i class="fas fa-save"></i> Salvar Todos</button>
+                </section>
+            </div>
+
+            <div style="display: flex; gap: var(--spacing-md); margin-top: var(--spacing-lg); flex-wrap: wrap;">
+                <button id="removerTodosProdutosButton" class="clear-all"><i class="fas fa-trash"></i> Remover Todos os Produtos</button>
+                <button id="removerPraçaButton"><i class="fas fa-trash"></i> Remover Praça</button>
+            </div>
+        </section>
+    </main>
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import { doc, getDoc, deleteDoc, addDoc, collection, getDocs, query, where, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        let empresaId, praçaId, vendedorId;
+        let produtosList = [];
+        let currentSuggestionIndex = -1;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                empresaId = user.uid;
+                const urlParams = new URLSearchParams(window.location.search);
+                praçaId = urlParams.get('id');
+                vendedorId = urlParams.get('vendedorId');
+                if (praçaId && vendedorId) {
+                    localStorage.setItem('praçaId', praçaId);
+                    setupClientLink(praçaId, vendedorId);
+                    setupAcertoLink(praçaId, vendedorId);
+                    await mostrarDetalhesPraça();
+                    carregarProdutosAdicionados();
+
+                    // Adiciona os event listeners aqui para garantir que os elementos existam
+                    setupEventListeners();
+                }
+            } else {
+                redirectToIndex();
+            }
+        });
+
+        function setupEventListeners() {
+            // Event listener para o botão de gerar PDF
+            document.getElementById('gerarPDFButton').addEventListener('click', gerarPDF);
+
+            // Event listener para o botão de remover praça
+            document.getElementById('removerPraçaButton').addEventListener('click', async () => {
+                if (confirm("Você tem certeza que deseja remover esta praça? Esta ação não pode ser desfeita.")) {
+                    await removerPraça();
+                }
+            });
+
+            // Event listener para o botão de remover todos os produtos
+            document.getElementById('removerTodosProdutosButton').addEventListener('click', async () => {
+                if (confirm("Você tem certeza que deseja remover todos os produtos? Esta ação não pode ser desfeita.")) {
+                    await removerProdutosDaPraça();
+                }
+            });
+        }
+
+        function setupClientLink(praçaId, vendedorId) {
+            const clientesLink = document.getElementById('clientesLink');
+            clientesLink.href = `clientespraça.html?praçaId=${encodeURIComponent(praçaId)}&vendedorId=${encodeURIComponent(vendedorId)}&empresaId=${encodeURIComponent(empresaId)}`;
+        }
+
+        function setupAcertoLink(praçaId, vendedorId) {
+            const acertoLink = document.getElementById('acertoLink');
+            acertoLink.href = `/Acerto.html?empresaId=${encodeURIComponent(empresaId)}&vendedorId=${encodeURIComponent(vendedorId)}&praçaId=${encodeURIComponent(praçaId)}`;
+        }
+
+        function redirectToIndex() {
+            window.location.href = 'index.html';
+        }
+
+        async function mostrarDetalhesPraça() {
+            try {
+                const praçaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId);
+                const docSnap = await getDoc(praçaRef);
+
+                if (docSnap.exists()) {
+                    renderPraçaDetails(docSnap.data());
+                } else {
+                    alert("Praça não encontrada.");
+                }
+            } catch (error) {
+                console.error("Erro ao obter detalhes da praça:", error);
+            }
+        }
+
+        function renderPraçaDetails(data) {
+            const cidade = data.cidade || 'Cidade não disponível';
+            const dataInicio = formatarData(data.dataInicio);
+            const dataAcerto = formatarData(data.dataAcerto);
+
+            document.getElementById('detalhesContent').innerHTML = `
+                <p>CIDADE: ${cidade}</p>
+                <p>DATA DE INICIO: ${dataInicio}</p>
+                <p>DATA DE ACERTO: ${dataAcerto}</p>
+            `;
+        }
+
+        function formatarData(dataString) {
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            const date = new Date(dataString);
+            return date.toLocaleDateString('pt-BR', options);
+        }
+
+        function formatarValor(valor) {
+            return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace('.', ',');
+        }
+
+        function carregarProdutosAdicionados() {
+            const produtosRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'produtos');
+            onSnapshot(produtosRef, (snapshot) => {
+                produtosList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+                renderizarProdutosLista();
+                calcularTotalCarga();
+            });
+        }
+
+        function calcularTotalCarga() {
+            const totalCarga = produtosList.reduce((total, produto) => {
+                let preco = produto.preco;
+                if (preco && typeof preco === 'string') {
+                    preco = preco.replace('R$', '').trim();
+                    preco = parseFloat(preco.replace(',', '.'));
+
+                    if (!isNaN(preco)) {
+                        const quantidade = parseInt(produto.quantidade);
+                        const adicional = parseInt(produto.adicional) || 0;
+                        if (!isNaN(quantidade)) {
+                            total += preco * (quantidade + adicional);
+                        }
+                    }
+                }
+                return total;
+            }, 0);
+
+            const totalPraçaElement = document.getElementById('totalPraça');
+            if (totalPraçaElement) {
+                totalPraçaElement.textContent = `Total da Praça: R$ ${formatarValor(totalCarga)}`;
+            }
+            return totalCarga;
+        }
+
+        document.getElementById('produtoNome').addEventListener('input', handleProductInput);
+
+        async function handleProductInput(event) {
+            const searchValue = event.target.value.toUpperCase();
+            const suggestionsDiv = document.getElementById('suggestions');
+            suggestionsDiv.innerHTML = '';
+            currentSuggestionIndex = -1;
+
+            if (searchValue.length > 1) {
+                await mostrarSugestoes(searchValue);
+            } else {
+                suggestionsDiv.style.display = 'none';
+            }
+        }
+
+        async function mostrarSugestoes(searchValue) {
+            const suggestionsDiv = document.getElementById('suggestions');
+            const produtosRef = collection(db, 'empresas', empresaId, 'produtos');
+            const q = query(produtosRef, where('nome', '>=', searchValue), where('nome', '<=', searchValue + '\uf8ff'));
+            const querySnapshot = await getDocs(q);
+
+            suggestionsDiv.innerHTML = '';
+            const nomesProdutosUnicos = new Set();
+
+            if (!querySnapshot.empty) {
+                suggestionsDiv.style.display = 'block';
+                querySnapshot.forEach((doc) => {
+                    const produtoData = doc.data();
+                    if (!nomesProdutosUnicos.has(produtoData.nome)) {
+                        nomesProdutosUnicos.add(produtoData.nome);
+                        const suggestionItem = createSuggestionItem(produtoData.nome, produtoData.preco);
+                        suggestionsDiv.appendChild(suggestionItem);
+                    }
+                });
+            } else {
+                suggestionsDiv.style.display = 'none';
+            }
+        }
+
+        function createSuggestionItem(nome, preco) {
+            const suggestion = document.createElement('div');
+            suggestion.textContent = `${nome} - Preço: R$ ${preco}`;
+            suggestion.classList.add("suggestion-item");
+            suggestion.tabIndex = 0;
+
+            suggestion.addEventListener('click', () => {
+                selectSuggestionItem(nome);
+            });
+
+            suggestion.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    selectSuggestionItem(nome);
+                }
+            });
+
+            return suggestion;
+        }
+
+        function selectSuggestionItem(nome) {
+            document.getElementById('produtoNome').value = nome;
+            document.getElementById('suggestions').style.display = 'none';
+            document.getElementById('produtoQuantidade').focus();
+        }
+
+        document.getElementById('produtoNome').addEventListener('keydown', handleSuggestionNavigation);
+
+        function handleSuggestionNavigation(event) {
+            const suggestionsDiv = document.getElementById('suggestions');
+            const suggestions = suggestionsDiv.querySelectorAll('.suggestion-item');
+
+            switch (event.key) {
+                case 'ArrowDown':
+                    navigateSuggestions(suggestions, 1, event);
+                    break;
+                case 'ArrowUp':
+                    navigateSuggestions(suggestions, -1, event);
+                    break;
+                case 'Enter':
+                    selectSuggestion(event, suggestions);
+                    break;
+                case 'Tab':
+                    if (currentSuggestionIndex >= 0) {
+                        selectSuggestion(event, suggestions);
+                    }
+                    break;
+            }
+        }
+
+        function navigateSuggestions(suggestions, direction, event) {
+            if (suggestions.length > 0) {
+                currentSuggestionIndex = (currentSuggestionIndex + direction + suggestions.length) % suggestions.length;
+                highlightSuggestion(suggestions, currentSuggestionIndex);
+                event.preventDefault();
+            }
+        }
+
+        function selectSuggestion(event, suggestions) {
+            if (currentSuggestionIndex >= 0 && suggestions.length > 0) {
+                event.preventDefault();
+                document.getElementById('produtoNome').value = suggestions[currentSuggestionIndex].textContent;
+                document.getElementById('suggestions').style.display = 'none';
+            }
+        }
+
+        function highlightSuggestion(suggestions, index) {
+            suggestions.forEach((suggestion, i) => {
+                suggestion.classList.toggle('highlight', i === index);
+                if (i === index) suggestion.focus();
+            });
+        }
+
+        document.getElementById('addProdutoForm').addEventListener('submit', addProduct);
+
+        async function addProduct(event) {
+            event.preventDefault();
+            const produtoNome = document.getElementById('produtoNome').value;
+            const produtoQuantidade = parseInt(document.getElementById('produtoQuantidade').value);
+            const produtoAdicional = document.getElementById('produtoAdicional').checked;
+
+            if (!empresaId || !vendedorId || !praçaId) {
+                displayMessage("Erro: IDs necessários não foram definidos. Verifique a configuração.", "erro");
+                return;
+            }
+
+            try {
+                const produtosPracaRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'produtos');
+                const produtosSemanaRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId, 'produtos');
+
+                const produtoSnap = await getDocs(query(produtosPracaRef, where('nome', '==', produtoNome)));
+                let produtoExistente = null;
+
+                if (!produtoSnap.empty) {
+                    produtoExistente = produtoSnap.docs[0];
+                }
+
+                if (produtoExistente) {
+                    if (produtoAdicional) {
+                        const produtoData = produtoExistente.data();
+                        const quantidadeAdicional = produtoData.adicional || 0;
+                        await setDoc(produtoExistente.ref, {
+                            adicional: quantidadeAdicional + produtoQuantidade
+                        }, { merge: true });
+                        displayMessage("Quantidade adicional atualizada com sucesso!", "sucesso");
+                    } else {
+                        displayMessage("Esse produto já está na lista. Para adicionar como adicional, marque a opção correspondente.", "erro");
+                    }
+                } else {
+                    const produtoPrecoSnap = await getDocs(query(collection(db, 'empresas', empresaId, 'produtos'), where('nome', '==', produtoNome)));
+                    let precoProduto = null;
+                    let semComissao = false;
+
+                    if (!produtoPrecoSnap.empty) {
+                        const produtoDataFromDB = produtoPrecoSnap.docs[0].data();
+                        precoProduto = produtoDataFromDB.preco;
+                        semComissao = produtoDataFromDB.semComissao || false;
+                    }
+
+                    const produtoData = {
+                        nome: produtoNome,
+                        quantidade: produtoQuantidade,
+                        preco: precoProduto,
+                        adicional: produtoAdicional ? produtoQuantidade : 0,
+                        semComissao: semComissao
+                    };
+
+                    const produtoSemanaSnap = await getDocs(query(produtosSemanaRef, where('nome', '==', produtoNome)));
+                    if (produtoSemanaSnap.empty) {
+                        await addDoc(produtosSemanaRef, { ...produtoData, semana: true });
+                    } else {
+                        displayMessage("Produto já existe na praçada semana.", "erro");
+                    }
+
+                    await addDoc(produtosPracaRef, produtoData);
+                    displayMessage("Produto adicionado com sucesso!", "sucesso");
+                }
+
+                carregarProdutosAdicionados();
+                clearProductInputFields();
+                document.getElementById('produtoNome').focus();
+            } catch (error) {
+                console.error("Erro ao adicionar produto:", error);
+                displayMessage("Erro ao adicionar produto. Tente novamente.", "erro");
+            }
+        }
+
+        function clearProductInputFields() {
+            document.getElementById('produtoNome').value = '';
+            document.getElementById('produtoQuantidade').value = '';
+            document.getElementById('produtoAdicional').checked = false;
+        }
+
+        document.getElementById('searchBar').addEventListener('input', () => {
+            renderizarProdutosLista();
+        });
+
+        let mostrarSomenteSemComissao = false;
+
+        document.getElementById('filterButton').addEventListener('click', () => {
+            mostrarSomenteSemComissao = !mostrarSomenteSemComissao;
+            renderizarProdutosLista();
+        });
+
+        function renderizarProdutosLista() {
+            const produtosListElement = document.getElementById('produtosList');
+            produtosListElement.innerHTML = '';
+
+            const searchValue = document.getElementById('searchBar').value.toUpperCase();
+
+            const produtosFiltrados = produtosList.filter(produto => {
+                const matchesSearch = produto.nome.toUpperCase().includes(searchValue);
+                const matchesFilter = !mostrarSomenteSemComissao || produto.semComissao;
+                return matchesSearch && matchesFilter;
+            });
+
+            produtosFiltrados.sort((a, b) => a.nome.localeCompare(b.nome));
+
+            produtosFiltrados.forEach(produto => {
+                const produtoItem = createProdutoItem(produto);
+                produtosListElement.appendChild(produtoItem);
+            });
+        }
+
+function createProdutoItem(produto) {
+    const li = document.createElement('li');
+    li.className = 'produto-item';
+    li.dataset.id = produto.id;
+
+    // Container para nome e preço
+    const nomePrecoContainer = document.createElement('div');
+    nomePrecoContainer.className = 'produto-nome-preco-container';
+
+    // Nome do Produto
+    const nomeSpan = document.createElement('span');
+    nomeSpan.className = 'produto-nome';
+    nomeSpan.textContent = produto.nome;
+
+    // Preço do Produto
+    const precoSpan = document.createElement('span');
+    precoSpan.className = 'produto-preco';
+    precoSpan.textContent = produto.preco ? ` - ${produto.preco}` : ' - Preço não definido';
+
+    nomePrecoContainer.appendChild(nomeSpan);
+    nomePrecoContainer.appendChild(precoSpan);
+
+    // Quantidade (não editável)
+    const quantidadeSpan = document.createElement('span');
+    quantidadeSpan.className = 'produto-quantidade';
+    quantidadeSpan.textContent = `QNT: ${produto.quantidade}`;
+
+    // Adicional (se houver)
+    if (produto.adicional) {
+        const adicionalSpan = document.createElement('span');
+        adicionalSpan.className = 'produto-adicional';
+        adicionalSpan.textContent = ` - ADC: ${produto.adicional}`;
+        quantidadeSpan.appendChild(adicionalSpan);
+    }
+
+    // Campo de Devolução (editável)
+    const devolucaoContainer = document.createElement('div');
+    devolucaoContainer.className = 'produto-devolucao-container';
+
+    const devolucaoLabel = document.createElement('span');
+    devolucaoLabel.textContent = 'DEV:';
+    devolucaoContainer.appendChild(devolucaoLabel);
+
+    const devolucaoInput = document.createElement('input');
+    devolucaoInput.type = 'number';
+    devolucaoInput.className = 'produto-devolucao';
+    devolucaoInput.value = produto.devolucao || 0;
+    devolucaoInput.min = 0;
+    devolucaoContainer.appendChild(devolucaoInput);
+
+    // Campo de Retorno (editável)
+    const retornoContainer = document.createElement('div');
+    retornoContainer.className = 'produto-retorno-container';
+
+    const retornoLabel = document.createElement('span');
+    retornoLabel.textContent = 'RET:';
+    retornoContainer.appendChild(retornoLabel);
+
+    const retornoInput = document.createElement('input');
+    retornoInput.type = 'number';
+    retornoInput.className = 'produto-retorno';
+    retornoInput.value = produto.retorno || 0;
+    retornoInput.min = 0;
+    retornoContainer.appendChild(retornoInput);
+
+    // Botão de Remover
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'remove-btn';
+    removeBtn.innerHTML = '<i class="fas fa-trash-alt"></i>';
+    removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removerProduto(produto.id);
+    });
+
+    // Adiciona listeners para detectar alterações
+    devolucaoInput.addEventListener('input', () => {
+        // Aqui você pode adicionar lógica, se necessário
+    });
+    retornoInput.addEventListener('input', () => {
+        // Aqui você pode adicionar lógica, se necessário
+    });
+
+    // Adiciona eventos de teclado para navegação com Tab
+    devolucaoInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Tab') {
+            event.preventDefault();
+            const nextDevolucao = li.nextElementSibling?.querySelector('.produto-devolucao');
+            if (nextDevolucao) {
+                nextDevolucao.focus();
+            }
+        }
+    });
+
+    retornoInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Tab') {
+            event.preventDefault();
+            const nextRetorno = li.nextElementSibling?.querySelector('.produto-retorno');
+            if (nextRetorno) {
+                nextRetorno.focus();
+            }
+        }
+    });
+
+    // Adiciona todos os elementos ao LI
+    li.appendChild(nomePrecoContainer);
+    li.appendChild(quantidadeSpan);
+    li.appendChild(devolucaoContainer);
+    li.appendChild(retornoContainer);
+    li.appendChild(removeBtn);
+
+    return li;
+}
+document.getElementById('saveAllButton').addEventListener('click', salvarTodosProdutos);
+
+async function salvarTodosProdutos() {
+    const produtos = document.querySelectorAll('.produto-item');
+    const promises = [];
+
+    produtos.forEach(produtoItem => {
+        const produtoId = produtoItem.dataset.id;
+        const devolucaoInput = produtoItem.querySelector('.produto-devolucao');
+        const retornoInput = produtoItem.querySelector('.produto-retorno');
+
+        const devolucao = parseFloat(devolucaoInput.value) || 0;
+        const retorno = parseFloat(retornoInput.value) || 0;
+
+        const produtoRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'produtos', produtoId);
+        
+        promises.push(setDoc(produtoRef, {
+            devolucao: devolucao,
+            retorno: retorno
+        }, { merge: true }));
+    });
+
+    try {
+        await Promise.all(promises);
+        displayMessage("Todas as alterações salvas com sucesso!", "sucesso");
+    } catch (error) {
+        console.error("Erro ao salvar as alterações:", error);
+        displayMessage("Erro ao salvar as alterações.", "erro");
+    }
+}
+        async function removerProduto(id) {
+            if (!confirm("Tem certeza que deseja remover este produto?")) return;
+
+            try {
+                const produtoSemanaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId, 'produtos', id);
+                const produtoPracasRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'produtos', id);
+
+                await deleteDoc(produtoPracasRef);
+                try {
+                    await deleteDoc(produtoSemanaRef);
+                } catch (error) {
+                    console.log("Produto não encontrado na semana, continuando...");
+                }
+
+                displayMessage("Produto removido com sucesso!", "sucesso");
+                carregarProdutosAdicionados();
+            } catch (error) {
+                console.error("Erro ao remover produto:", error);
+                displayMessage("Erro ao remover produto. Tente novamente.", "erro");
+            }
+        }
+
+        async function removerProdutosDaPraça() {
+            try {
+                const produtosRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'produtos');
+                const produtosSemanaRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId, 'produtos');
+
+                const produtosSnapshot = await getDocs(produtosRef);
+                const produtosSemanaSnapshot = await getDocs(produtosSemanaRef);
+
+                const deletions = produtosSnapshot.docs.map(doc => deleteDoc(doc.ref));
+                const semanaDeletions = produtosSemanaSnapshot.docs.map(doc => deleteDoc(doc.ref));
+
+                await Promise.all([...deletions, ...semanaDeletions]);
+
+                displayMessage("Todos os produtos foram removidos com sucesso!", "sucesso");
+                carregarProdutosAdicionados();
+            } catch (error) {
+                console.error("Erro ao remover produtos da praça:", error);
+                displayMessage("Erro ao remover produtos da praça.", "erro");
+            }
+        }
+
+        async function removerPraça() {
+            try {
+                await removerProdutosDaPraça();
+                const praçaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId);
+                await deleteDoc(praçaRef);
+
+                // Remover também da praçada semana
+                const pracaSemanaRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praçadasemana', praçaId);
+                try {
+                    await deleteDoc(pracaSemanaRef);
+                } catch (error) {
+                    console.log("Praça não encontrada na semana, continuando...");
+                }
+
+                displayMessage("Praça removida com sucesso!", "sucesso");
+                window.location.href = "praças.html";
+            } catch (error) {
+                console.error("Erro ao remover praça:", error);
+                displayMessage("Erro ao remover praça: " + error.message, "erro");
+            }
+        }
+
+        async function obterNomeVendedor() {
+            try {
+                const vendedorRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId);
+                const vendedorSnap = await getDoc(vendedorRef);
+
+                if (vendedorSnap.exists()) {
+                    return vendedorSnap.data().nome;
+                } else {
+                    console.error("Vendedor não encontrado.");
+                    return "Vendedor não encontrado";
+                }
+            } catch (error) {
+                console.error("Erro ao obter nome do vendedor:", error);
+                return "Erro ao obter nome";
+            }
+        }
+
+        async function gerarPDF() {
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({
+                    orientation: "landscape",
+                    format: "a4",
+                    unit: "mm"
+                });
+
+                // Configurações de layout
+                const margin = {
+                    left: 10,
+                    right: 10,
+                    top: 10,
+                    bottom: 10
+                };
+
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const pageHeight = doc.internal.pageSize.getHeight();
+                let y = margin.top;
+
+                // Estilo do documento
+                doc.setFont("helvetica");
+                doc.setTextColor(0, 0, 0); // Preto
+
+                // Obter informações da praça
+                const detalhesContent = document.getElementById('detalhesContent').innerHTML;
+                const cidadeMatch = detalhesContent.match(/Cidade: (.+?)</);
+                const dataInicioMatch = detalhesContent.match(/Data de Início: (.+?)</);
+                const dataAcertoMatch = detalhesContent.match(/Data de Acerto: (.+?)</);
+
+                const cidade = cidadeMatch ? cidadeMatch[1] : "Cidade não disponível";
+                const dataInicio = dataInicioMatch ? dataInicioMatch[1] : "Data não disponível";
+                const dataAcerto = dataAcertoMatch ? dataAcertoMatch[1] : "Data não disponível";
+
+                // Obter o nome do vendedor
+                const nomeVendedor = await obterNomeVendedor();
+
+                // Cabeçalho do documento
+                doc.setFontSize(16);
+                doc.setFont(undefined, 'bold');
+                doc.text("RELATÓRIO DE PRAÇA", pageWidth / 2, y, { align: "center" });
+                y += 10;
+
+                // Linha divisória
+                doc.setDrawColor(0, 0, 0);
+                doc.line(margin.left, y, pageWidth - margin.right, y);
+                y += 10;
+
+                // Informações da praça (em duas colunas)
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'bold');
+                doc.text("INFORMAÇÕES DA PRAÇA", margin.left, y);
+                y += 7;
+
+                doc.setFont(undefined, 'normal');
+                const col1X = margin.left;
+                const col2X = pageWidth / 2;
+
+                // Coluna 1
+                doc.text(`Vendedor: ${nomeVendedor}`, col1X, y);
+                doc.text(`Cidade: ${cidade}`, col1X, y + 7);
+
+                // Coluna 2
+                doc.text(`Data de Início: ${dataInicio}`, col2X, y);
+                doc.text(`Data de Acerto: ${dataAcerto}`, col2X, y + 7);
+                y += 21;
+
+                // Total da Praça
+                const totalCarga = calcularTotalCarga();
+                doc.setFont(undefined, 'bold');
+                doc.text(`TOTAL DA PRAÇA: R$ ${formatarValor(totalCarga)}`, pageWidth - margin.right, y, { align: "right" });
+                y += 10;
+
+                // Título da tabela
+                doc.setFontSize(12);
+                doc.text("DETALHAMENTO DE PRODUTOS", pageWidth / 2, y, { align: "center" });
+                y += 7;
+
+                // Configuração da tabela
+                const headers = ["CARGA", "ADC", "TOTAL", "PRODUTOS", "RET.", "DISTR.", "DEV.", "VENDA", "PREÇO", "TOTAL", "TOTAL V."];
+                const columnWidths = [15, 10, 15, 80, 10, 15, 15, 15, 30, 30, 30];
+                const tableWidth = columnWidths.reduce((a, b) => a + b, 0);
+                const tableX = (pageWidth - tableWidth) / 2; // Centraliza a tabela
+
+                // Cabeçalho da tabela
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'bold');
+
+                let currentX = tableX;
+                headers.forEach((header, index) => {
+                    doc.text(header, currentX + (columnWidths[index] / 2), y, { align: "center" });
+                    currentX += columnWidths[index];
+                });
+                y += 5;
+
+                // Linha do cabeçalho
+                doc.setDrawColor(0, 0, 0);
+                doc.line(tableX, y, tableX + tableWidth, y);
+                y += 7;
+
+                // Dados da tabela
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                produtosList.sort((a, b) => a.nome.localeCompare(b.nome));
+
+                produtosList.forEach(produto => {
+                    // Verifica necessidade de nova página
+                    if (y > pageHeight - margin.bottom - 10) {
+                        doc.addPage("landscape");
+                        y = margin.top;
+
+                        // Repete cabeçalho da tabela em novas páginas
+                        currentX = tableX;
+                        doc.setFont(undefined, 'bold');
+                        headers.forEach((header, index) => {
+                            doc.text(header, currentX + (columnWidths[index] / 2), y, { align: "center" });
+                            currentX += columnWidths[index];
+                        });
+                        y += 5;
+                        doc.line(tableX, y, tableX + tableWidth, y);
+                        y += 7;
+                        doc.setFont(undefined, 'normal');
+                    }
+
+                    const quantidade = parseFloat(produto.quantidade) || 0;
+                    const adicional = parseFloat(produto.adicional) || 0;
+                    const retorno = parseFloat(produto.retorno) || 0;
+                    const totalCargaAdicional = quantidade + adicional;
+                    const nomeProduto = produto.nome;
+                    const preco = produto.preco ? parseFloat(produto.preco.replace('R$', '').replace(',', '.')) : 0;
+                    const total = (totalCargaAdicional * preco).toFixed(2);
+                    const distribuido = Math.max(0, totalCargaAdicional - retorno);
+
+                    currentX = tableX;
+
+                    // Dados centralizados nas colunas
+                    const campos = [
+                        quantidade.toString(),
+                        adicional.toString(),
+                        totalCargaAdicional.toString(),
+                        nomeProduto,
+                        retorno.toString(),
+                        distribuido.toString(),
+                        "", // DEV (vazio)
+                        "", // VENDA (vazio)
+                        `R$ ${preco.toFixed(2)}`,
+                        `R$ ${total}`,
+                        "" // TOTAL V. (vazio)
+                    ];
+
+                    // Ajuste da posição vertical do texto (subir 2mm)
+                    const textY = y - 1.3;  // Definimos a posição do texto 2mm acima da linha
+
+                    // Desenhar os campos usando textY
+                    campos.forEach((campo, index) => {
+                        const xPos = currentX + (index === 3 ? 2 : columnWidths[index] / 2);
+                        const align = index === 3 ? "left" : "center";
+                        doc.text(campo, xPos, textY, { align: align });  // Usando textY aqui
+                        currentX += columnWidths[index];
+                    });
+
+                    y += 5;  // Avança para a próxima linha
+
+                    // Linhas da tabela (mantendo a posição original y)
+                    doc.setDrawColor(0, 0, 0);
+                    doc.line(tableX, y, tableX + tableWidth, y);  // Linha horizontal
+
+                    // Linhas verticais conectadas
+                    currentX = tableX;
+                    for (let i = 0; i <= columnWidths.length; i++) {
+                        doc.line(currentX, y - 5, currentX, y + 0.2);
+                        if (i < columnWidths.length) {
+                            currentX += columnWidths[i];
+                        }
+                    }
+                });
+
+                // Espaço para assinaturas
+                y += 15;
+                const assinaturaY = y;
+
+                // Assinaturas centralizadas
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'italic');
+
+                // Assinatura Conferente
+                doc.text("__________________________", pageWidth / 4, assinaturaY);
+                doc.text("Ass. Conferente", pageWidth / 4, assinaturaY + 5);
+
+                // Assinatura Vendedor
+                doc.text("__________________________", (pageWidth / 4) * 3, assinaturaY);
+                doc.text("Ass. Vendedor", (pageWidth / 4) * 3, assinaturaY + 5);
+
+                // Rodapé confidencial
+                y = pageHeight - margin.bottom;
+                doc.setFontSize(8);
+                doc.setFont(undefined, 'normal');
+                doc.text("Documento confidencial - Uso exclusivo da Preciosa Modas", pageWidth / 2, y, { align: "center" });
+                doc.text(`Gerado em: ${new Date().toLocaleString()}`, pageWidth - margin.right, y, { align: "right" });
+
+                // Salvar o PDF
+                doc.save(`Relatorio_Praca_${nomeVendedor}_${formatDate(new Date(), 'DDMMYYYY')}.pdf`);
+            } catch (error) {
+                console.error("Erro ao gerar PDF:", error);
+                displayMessage("Erro ao gerar PDF. Tente novamente.", "erro");
+            }
+        }
+
+        // Função auxiliar para formatar data
+        function formatDate(date, format = 'DD/MM/YYYY') {
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+
+            return format
+                .replace('DD', day)
+                .replace('MM', month)
+                .replace('YYYY', year);
+        }
+        function displayMessage(message, type) {
+            const mensagemUsuario = document.getElementById('mensagemUsuario');
+            mensagemUsuario.textContent = message;
+            mensagemUsuario.className = type === 'sucesso' ? 'mensagem-sucesso' : 'mensagem-erro';
+            mensagemUsuario.style.display = 'block';
+
+            setTimeout(() => {
+                mensagemUsuario.style.display = 'none';
+            }, 3000);
+        }
+    </script>
+</body>
+
+</html>

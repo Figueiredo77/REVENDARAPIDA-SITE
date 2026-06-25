@@ -1,0 +1,609 @@
+/* =========================================
+   1. RESET E CONFIGURAÇÕES GERAIS - TEMA CLARO
+   ========================================= */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Afacad Flux", serif;
+    background-color: #f4f6f8; /* Fundo claro igual ao praças.css */
+    color: #2d3436; /* Texto escuro */
+    animation: slideIn 1s ease;
+}
+
+@keyframes slideIn {
+    from { transform: translateY(-20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* =========================================
+   2. HEADER ORIGINAL (INTOCADO - MANTIDO IGUAL)
+   ========================================= */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #0a0a0a;
+    color: #ffffff;
+    padding: 10px 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    height: 50px;
+    margin-bottom: 20px;
+}
+
+header .logo {
+    font-size: 1.2rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #c6ac8f;
+    text-decoration: none;
+    margin-right: 21px;
+}
+
+header h1 {
+    font-size: 1rem;
+    font-weight: normal;
+    color: #ffffff;
+    margin: 0;
+    flex-grow: 1;
+    text-align: center;
+}
+
+header nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    gap: 10px;
+}
+
+header nav ul li a {
+    color: #ffffff;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 5px;
+    transition: background-color 0.3s, color 0.3s;
+    position: relative;
+}
+
+header nav ul li a::after {
+    content: '';
+    display: block;
+    width: 0;
+    height: 2px;
+    background: #c6ac8f;
+    transition: width 0.3s;
+    margin: auto;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+}
+
+header nav ul li a:hover::after {
+    width: 100%;
+}
+
+header nav ul li a:hover {
+    color: #c6ac8f;
+}
+
+.logo-img {
+    max-width: 110px;
+    vertical-align: middle;
+    margin-right: 10px;
+}
+
+/* Botão "Voltar ao Menu" */
+.back-to-menu-btn {
+    background-color: #000814;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    padding: 10px 15px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.back-to-menu-btn:hover {
+    background-color: #c6ac8f;
+}
+
+/* =========================================
+   3. LAYOUT DO DASHBOARD - TEMA CLARO
+   ========================================= */
+
+/* Container Principal */
+.dashboard-container {
+    display: flex;
+    gap: 30px;
+    padding: 30px;
+    max-width: 1400px;
+    margin: 0 auto;
+    min-height: calc(100vh - 70px);
+    align-items: flex-start;
+}
+
+/* Sidebar (Formulário) */
+.sidebar-form {
+    flex: 0 0 350px;
+    position: sticky;
+    top: 80px;
+}
+
+/* Área de Lista */
+.content-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* =========================================
+   4. CARDS CLAROS (Estilo praças.css)
+   ========================================= */
+.card-glass {
+    background-color: #ffffff; /* Branco */
+    border: 1px solid #e5e7eb; /* Borda cinza claro */
+    border-radius: 12px;
+    padding: 25px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    transition: all 0.2s ease-in-out;
+}
+
+.card-glass:hover {
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+}
+
+.card-header h3 {
+    color: #c6ac8f; /* Dourado */
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.2rem;
+    border-bottom: 1px solid #e5e7eb;
+    padding-bottom: 10px;
+}
+
+/* =========================================
+   5. FORMULÁRIO - TEMA CLARO
+   ========================================= */
+fieldset {
+    border: none;
+    padding: 0;
+    margin-bottom: 20px;
+    background-color: transparent;
+}
+
+legend {
+    font-size: 0.85rem;
+    color: #636e72; /* Texto secundário */
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    display: block;
+    width: 100%;
+    font-weight: 600;
+    padding: 0;
+}
+
+.input-group {
+    position: relative;
+    margin-bottom: 15px;
+    width: 100%;
+}
+
+.row-duo {
+    display: flex;
+    gap: 10px;
+}
+
+.icon-input {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #b2bec3; /* Cinza claro */
+    pointer-events: none;
+}
+
+/* Inputs Claros */
+input[type="text"],
+input[type="email"],
+input[type="date"] {
+    width: 100%;
+    background-color: #f9fafb; /* Fundo claro */
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 12px 12px 12px 35px;
+    color: #2d3436; /* Texto escuro */
+    font-size: 0.9rem;
+    transition: all 0.2s ease-in-out;
+    font-family: inherit;
+}
+
+input:focus {
+    border-color: #c6ac8f;
+    outline: none;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(198, 172, 143, 0.15);
+}
+
+/* Correção para ícone de calendário no tema claro */
+::-webkit-calendar-picker-indicator {
+    filter: none;
+    opacity: 0.5;
+    cursor: pointer;
+}
+
+.btn-submit {
+    width: 100%;
+    background-color: #c6ac8f; /* Dourado */
+    color: #ffffff;
+    font-weight: 600;
+    border: none;
+    padding: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 1rem;
+    margin-top: 10px;
+    box-shadow: 0 4px 12px rgba(198, 172, 143, 0.3);
+}
+
+.btn-submit:hover {
+    background-color: #b09678; /* Dourado mais escuro */
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(198, 172, 143, 0.4);
+}
+
+.message {
+    font-size: 0.8rem;
+    color: #ef4444; /* Vermelho para erro */
+    margin-top: 10px;
+    text-align: center;
+}
+
+/* =========================================
+   6. BARRA DE BUSCA E TÍTULOS - TEMA CLARO
+   ========================================= */
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.top-bar h2 {
+    font-size: 1.5rem;
+    color: #2d3436; /* Texto escuro */
+    font-weight: 700;
+}
+
+.search-box {
+    position: relative;
+    width: 300px;
+}
+
+.search-box i {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #c6ac8f; /* Dourado */
+}
+
+.search-box input {
+    width: 100%;
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    padding: 10px 10px 10px 35px;
+    border-radius: 20px;
+    color: #2d3436;
+    transition: all 0.2s ease-in-out;
+}
+
+.search-box input:focus {
+    border-color: #c6ac8f;
+    box-shadow: 0 0 0 3px rgba(198, 172, 143, 0.15);
+    outline: none;
+}
+
+/* =========================================
+   7. GRID DE VENDEDORES - TEMA CLARO
+   ========================================= */
+.vendedores-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+.vendedor-card {
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.2s ease-in-out;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.vendedor-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05), 0 4px 6px -2px rgba(0,0,0,0.03);
+    border-color: #c6ac8f; /* Dourado ao hover */
+}
+
+.card-top {
+    padding: 20px;
+    background: linear-gradient(135deg, #fcfcfc 0%, #ffffff 100%);
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.avatar-placeholder {
+    width: 60px;
+    height: 60px;
+    background-color: #f9fafb;
+    color: #c6ac8f; /* Dourado */
+    border: 2px solid #c6ac8f;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.card-titles {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.card-titles h4 {
+    color: #2d3436;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+/* DESTAQUE DO CÓDIGO */
+.badge-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background-color: #c6ac8f; /* Dourado */
+    color: #ffffff;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-family: monospace;
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+    box-shadow: 0 2px 5px rgba(198, 172, 143, 0.2);
+    width: fit-content;
+}
+
+.badge-code i {
+    font-size: 1rem;
+    opacity: 0.8;
+}
+
+.card-details {
+    padding: 20px;
+    flex-grow: 1;
+}
+
+.card-details p {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #636e72; /* Texto secundário */
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+}
+
+.card-details i {
+    color: #c6ac8f; /* Dourado */
+    width: 18px;
+}
+
+.card-actions {
+    padding: 15px 20px;
+    background-color: #f9fafb;
+    display: flex;
+    gap: 10px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.btn-details {
+    flex: 1;
+    text-align: center;
+    background-color: #ffffff;
+    color: #636e72;
+    padding: 8px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: all 0.2s ease-in-out;
+    border: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.btn-details:hover {
+    background-color: #f9fafb;
+    color: #c6ac8f;
+    border-color: #c6ac8f;
+}
+
+.btn-remove {
+    background-color: #ffffff;
+    color: #ef4444; /* Vermelho */
+    border: 1px solid #fab1a0;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-remove:hover {
+    background-color: #ef4444;
+    color: #ffffff;
+    border-color: #ef4444;
+}
+
+/* =========================================
+   8. ESTADOS VAZIOS E LOADING
+   ========================================= */
+.empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    background-color: #ffffff;
+    border-radius: 12px;
+    border: 1px dashed #e5e7eb;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 16px;
+    color: #b2bec3;
+}
+
+.empty-state p {
+    color: #636e72;
+    font-size: 1rem;
+}
+
+.loader {
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(198, 172, 143, 0.2);
+    border-top-color: #c6ac8f;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 40px auto;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* =========================================
+   9. MENSAGENS DE SUCESSO/ERRO
+   ========================================= */
+.success-message {
+    background-color: #d1fae5;
+    color: #10b981;
+    border-left: 4px solid #10b981;
+}
+
+.error-message {
+    background-color: #fee2e2;
+    color: #ef4444;
+    border-left: 4px solid #ef4444;
+}
+
+/* =========================================
+   10. RESPONSIVIDADE
+   ========================================= */
+@media (max-width: 900px) {
+    .dashboard-container {
+        flex-direction: column;
+        padding: 15px;
+    }
+
+    .sidebar-form {
+        width: 100%;
+        position: relative;
+        top: 0;
+    }
+    
+    .top-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .search-box {
+        width: 100%;
+    }
+}
+
+/* Responsividade do Header (Mantida original) */
+@media (max-width: 768px) {
+    .logo-img {
+        max-width: 80px;
+        margin-left: 30px;
+    }
+
+    header {
+        flex-wrap: wrap;
+        height: auto;
+        justify-content: center;
+    }
+
+    header .logo-img {
+        max-width: 110px;
+        margin-top: -20px;
+        margin-bottom: -25px;
+    }
+
+    header h1 {
+        flex: 1 1 100%;
+        text-align: center;
+        margin-bottom: 10px;
+    }
+
+    header nav ul {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+}
+
+/* =========================================
+   11. ANIMAÇÕES
+   ========================================= */
+.fade-in {
+    animation: fadeIn 0.5s ease forwards;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Tooltips e melhorias visuais */
+[title] {
+    cursor: help;
+}
+
+/* Ajuste para ícones */
+.ri-map-pin-line, .ri-phone-line, .ri-mail-line, .ri-barcode-line {
+    font-size: 1rem;
+}

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes do Vendedor - Revenda Rápida</title>
+    <link href="https://fonts.googleapis.com/css2?family=Afacad:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        :root {
+            --color-white: #ffffff;
+            --color-black: #000000;
+            --color-gold: #D4AF37;
+            --color-dark-gold: #B08D57;
+            --color-light-gray: #f5f5f5;
+            --color-dark-gray: #333333;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        /* Reset básico */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Estilização do corpo */
+        body {
+            font-family: "Afacad", sans-serif;
+            background-color: var(--color-white);
+            color: var(--color-black);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #0a0a0a;
+    color: #ffffff;
+    padding: 10px 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    height: 50px;
+    margin-block-end: 20px;
+}
+
+header .logo {
+    font-size: 1.2rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #c6ac8f;
+    text-decoration: none;
+    margin-right: 20px;
+}
+
+header h1 {
+    font-size: 1rem;
+    font-weight: normal;
+    color: #ffffff;
+    margin: 0;
+    flex-grow: 1;
+    text-align: center;
+}
+
+header nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    gap: 10px;
+}
+
+header nav ul li a {
+    color: #ffffff;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 5px;
+    transition: background-color 0.3s, color 0.3s;
+    position: relative;
+}
+
+header nav ul li a::after {
+    content: '';
+    display: block;
+    width: 0;
+    height: 2px;
+    background: #c6ac8f;
+    transition: width 0.3s;
+    margin: auto;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+}
+
+header nav ul li a:hover::after {
+    width: 100%;
+}
+
+header nav ul li a:hover {
+    color: #c6ac8f;
+}
+
+.logo-img {
+    max-width: 110px;
+    vertical-align: middle;
+    margin-right: 10px;
+    transition: transform 0.3s ease; /* Adiciona uma transição suave */
+}
+
+.logo-img:hover {
+    transform: translateX(2px); /* Move a imagem 5 pixels para cima */
+}
+
+
+        nav ul li {
+            display: inline;
+            margin-right: 15px;
+        }
+
+        nav a:hover {
+            color: #c6ac8f;
+        }
+
+        nav ul {
+            list-style-type: none;
+            display: flex;
+            gap: 20px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-size: 16px;
+            transition: color 0.3s;
+        }
+
+        /* Container principal */
+        main {
+            flex: 1;
+            padding: 2rem;
+            background-color: var(--color-light-gray);
+        }
+
+        /* Seção de detalhes do vendedor */
+        .vendedor-details {
+            background-color: var(--color-white);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 2.5rem;
+            max-width: 800px;
+            margin: 0 auto;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .vendedor-title {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            color: var(--color-black);
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--color-gold);
+            position: relative;
+        }
+
+        .vendedor-title::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100px;
+            height: 2px;
+            background-color: var(--color-black);
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+            background-color: var(--color-white);
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border-left: 3px solid var(--color-gold);
+            transition: var(--transition);
+        }
+
+        .detail-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: var(--color-dark-gray);
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .detail-label i {
+            color: var(--color-gold);
+        }
+
+        .detail-value {
+            font-size: 1.1rem;
+            color: var(--color-black);
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .vendedor-details {
+                padding: 1.5rem;
+            }
+            
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Estado de carregamento */
+        .loading {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 50%;
+            border-top-color: var(--color-gold);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Efeitos especiais */
+        .gold-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--color-gold), transparent);
+            margin: 1.5rem 0;
+        }
+    </style>
+</head>
+<body>
+    <header>
+                <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img" />
+        </a>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Início</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="mapatodasclientes.html?vendedorId=" id="mapLink">Mapa/Clientes</a></li>
+                <li><a href="praças.html">Outros</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section class="vendedor-details">
+            <h2 class="vendedor-title" id="vendedorNome">Nome do Vendedor</h2>
+            
+            <div class="gold-divider"></div>
+            
+            <div class="detail-grid">
+                <div class="detail-item">
+                    <span class="detail-label"><i class="fas fa-envelope"></i> Email:</span>
+                    <span class="detail-value" id="vendedorEmail"><span class="loading"></span></span>
+                </div>
+                
+                <div class="detail-item">
+                    <span class="detail-label"><i class="fas fa-phone"></i> Contato:</span>
+                    <span class="detail-value" id="vendedorContato"><span class="loading"></span></span>
+                </div>
+                
+                <div class="detail-item">
+                    <span class="detail-label"><i class="fas fa-id-card"></i> CPF:</span>
+                    <span class="detail-value" id="vendedorCPF"><span class="loading"></span></span>
+                </div>
+                
+                <div class="detail-item">
+                    <span class="detail-label"><i class="fas fa-birthday-cake"></i> Data de Nascimento:</span>
+                    <span class="detail-value" id="vendedorDataNasc"><span class="loading"></span></span>
+                </div>
+                
+                <div class="detail-item">
+                    <span class="detail-label"><i class="fas fa-map-marker-alt"></i> Bairro:</span>
+                    <span class="detail-value" id="vendedorBairro"><span class="loading"></span></span>
+                </div>
+                
+                <div class="detail-item">
+                    <span class="detail-label"><i class="fas fa-city"></i> Cidade:</span>
+                    <span class="detail-value" id="vendedorCidade"><span class="loading"></span></span>
+                </div>
+                
+                <div class="detail-item">
+                    <span class="detail-label"><i class="fas fa-road"></i> Rua:</span>
+                    <span class="detail-value" id="vendedorRua"><span class="loading"></span></span>
+                </div>
+                
+                <div class="detail-item">
+                    <span class="detail-label"><i class="fas fa-home"></i> Número da Casa:</span>
+                    <span class="detail-value" id="vendedorNumeroCasa"><span class="loading"></span></span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        // Elementos do DOM
+        const elements = {
+            vendedorNome: document.getElementById('vendedorNome'),
+            vendedorEmail: document.getElementById('vendedorEmail'),
+            vendedorContato: document.getElementById('vendedorContato'),
+            vendedorCPF: document.getElementById('vendedorCPF'),
+            vendedorDataNasc: document.getElementById('vendedorDataNasc'),
+            vendedorBairro: document.getElementById('vendedorBairro'),
+            vendedorCidade: document.getElementById('vendedorCidade'),
+            vendedorRua: document.getElementById('vendedorRua'),
+            vendedorNumeroCasa: document.getElementById('vendedorNumeroCasa'),
+            mapLink: document.getElementById('mapLink')
+        };
+
+        // Formatadores
+        const formatters = {
+            cpf: (value) => {
+                if (!value) return 'Não informado';
+                return value.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+            },
+            date: (value) => {
+                if (!value) return 'Não informada';
+                const date = new Date(value);
+                return isNaN(date.getTime()) ? value : date.toLocaleDateString('pt-BR');
+            },
+            phone: (value) => {
+                if (!value) return 'Não informado';
+                const cleaned = value.replace(/\D/g, '');
+                const match = cleaned.match(/^(\d{2})(\d{5})(\d{4})$/);
+                return match ? `(${match[1]}) ${match[2]}-${match[3]}` : value;
+            }
+        };
+
+        // Verifica autenticação
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const vendedorId = new URLSearchParams(window.location.search).get('id');
+                const empresaId = user.uid;
+                elements.mapLink.href += `${vendedorId}&empresaId=${empresaId}`;
+                await loadVendedorDetails(user.uid, vendedorId);
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+
+        // Carrega detalhes do vendedor
+        async function loadVendedorDetails(userId, vendedorId) {
+            try {
+                const vendedorRef = doc(db, 'empresas', userId, 'vendedores', vendedorId);
+                const vendedorDoc = await getDoc(vendedorRef);
+
+                if (vendedorDoc.exists()) {
+                    const vendedorData = vendedorDoc.data();
+                    
+                    elements.vendedorNome.textContent = vendedorData.nome || 'Não informado';
+                    elements.vendedorEmail.textContent = vendedorData.email || 'Não informado';
+                    elements.vendedorContato.textContent = formatters.phone(vendedorData.contato);
+                    elements.vendedorCPF.textContent = formatters.cpf(vendedorData.cpf);
+                    elements.vendedorDataNasc.textContent = formatters.date(vendedorData.dataNasc);
+                    elements.vendedorBairro.textContent = vendedorData.bairro || 'Não informado';
+                    elements.vendedorCidade.textContent = vendedorData.cidade || 'Não informado';
+                    elements.vendedorRua.textContent = vendedorData.rua || 'Não informado';
+                    elements.vendedorNumeroCasa.textContent = vendedorData.numeroCasa || 'Não informado';
+                } else {
+                    showError('Vendedor não encontrado');
+                }
+            } catch (error) {
+                console.error('Erro ao carregar detalhes:', error);
+                showError('Erro ao carregar dados do vendedor');
+            }
+        }
+
+        // Mostra mensagem de erro
+        function showError(message) {
+            elements.vendedorNome.textContent = message;
+            elements.vendedorNome.style.color = '#e74c3c';
+        }
+    </script>
+</body>
+</html>

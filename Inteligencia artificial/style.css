@@ -1,0 +1,365 @@
+/* Geral e Configurações Básicas */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Afacad Flux", serif;
+    background-color: #0a0a0a;
+    min-height: 100vh;
+    color: #ffffff;
+}
+
+/* Imagem de Fundo */
+.background-image {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url('https://asset.gecdesigns.com/img/wallpapers/aesthetic-lakeside-beauty-background-hd-wallpaper-sr10012409-1704894284394-cover.webp');
+    background-size: cover;
+    background-position: center;
+    opacity: 0.2;
+    z-index: -1;
+}
+
+/* Animações */
+@keyframes slideIn {
+    from {
+        transform: translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* Cabeçalho */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #0a0a0a;
+    padding: 10px 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    height: 50px;
+    margin-bottom: 20px;
+}
+
+.logo-img {
+    max-width: 110px;
+    vertical-align: middle;
+    margin-right: -5px;
+    transition: transform 0.3s ease;
+}
+
+.logo-img:hover {
+    transform: translateX(2px);
+}
+
+header nav ul {
+    list-style: none;
+    display: flex;
+    gap: 10px;
+}
+
+header nav ul li a {
+    color: #ffffff;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 5px;
+    transition: color 0.3s;
+    position: relative;
+}
+
+header nav ul li a::after {
+    content: '';
+    display: block;
+    width: 0;
+    height: 2px;
+    background: #c6ac8f;
+    transition: width 0.3s;
+    margin: auto;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+}
+
+header nav ul li a:hover::after {
+    width: 100%;
+}
+
+header nav ul li a:hover {
+    color: #c6ac8f;
+}
+
+button#logoutButton {
+    background-color: transparent;
+    color: #ffffff;
+    border: 1px solid #c6ac8f;
+    border-radius: 6px;
+    cursor: pointer;
+    padding: 8px 15px;
+    font-weight: 500;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+button#logoutButton:hover {
+    background-color: #c6ac8f;
+    color: #0a0a0a;
+    transform: translateY(-2px);
+}
+
+/* Conteúdo Principal */
+main {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    padding: 20px;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 1200px;
+}
+
+#empresaInfo {
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.25);
+    width: 100%;
+    max-width: 800px;
+    text-align: center;
+    margin: 0 auto;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+#empresaInfo:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+#empresaInfo p {
+    margin-bottom: 1px;
+    color: #ffffff;
+    font-size: 2rem;
+}
+
+/* Layout dos Cartões */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    width: 100%;
+}
+
+.details-container {
+    background-color: #1a1a1a;
+    border-radius: 12px;
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.25);
+    padding: 25px;
+    transition: transform 0.3s ease;
+}
+
+.details-container h3 {
+    color: #ffffff;
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+    border-bottom: 1px solid #333;
+    padding-bottom: 10px;
+}
+
+.details-container:hover {
+    transform: translateY(-3px);
+}
+
+/* Estilos dos Cartões de Informação */
+.cards-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.info-card {
+    background-color: #252525;
+    border-radius: 8px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border-left: 4px solid #c6ac8f;
+}
+
+.info-card:hover {
+    background-color: #2a2a2a;
+    transform: translateY(-3px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.info-card h4 {
+    color: #ffebd4;
+    margin-bottom: 8px;
+    font-size: 1.1rem;
+}
+
+.info-card p {
+    margin: 5px 0;
+    color: #d0d0d0;
+    font-size: 0.9rem;
+    font-weight: 800;
+}
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 2000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+.modal-content {
+    background-color: #1a1a1a;
+    margin: 10% auto;
+    padding: 25px;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.5);
+    position: relative;
+    animation: slideIn 0.3s ease;
+}
+
+.close {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    cursor: pointer;
+}
+
+.close:hover, .close:focus {
+    color: #c6ac8f;
+}
+
+.modal-content h2 {
+    color: #c6ac8f;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #333;
+    padding-bottom: 10px;
+}
+
+.modal-content p {
+    margin: 10px 0;
+    color: #d0d0d0;
+}
+
+.btn-detalhes {
+    background-color: #c6ac8f;
+    color: #0a0a0a;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+    margin-top: 20px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    width: 100%;
+}
+
+.btn-detalhes:hover {
+    background-color: #b89a7a;
+    transform: translateY(-2px);
+}
+
+/* Mensagens de estado */
+.loading, .no-data, .error {
+    text-align: center;
+    padding: 20px;
+    color: #d0d0d0;
+    font-style: italic;
+}
+
+.error {
+    color: #ff6b6b;
+}
+
+/* Responsividade */
+@media (max-width: 768px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #empresaInfo {
+        margin: 0;
+    }
+    
+    header {
+        flex-wrap: wrap;
+        height: auto;
+        justify-content: center;
+    }
+
+    .logo-img {
+        margin-top: -20px;
+        margin-bottom: -25px;
+    }
+
+    header nav {
+        width: 100%;
+    }
+
+    header nav ul {
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 10px;
+    }
+    
+    #logoutButton {
+        margin-top: 10px;
+        width: 100%;
+    }
+
+    .modal-content {
+        width: 95%;
+        margin: 20% auto;
+        padding: 20px;
+    }
+}
+
+@media (max-width: 480px) {
+    main {
+        padding: 15px;
+        gap: 20px;
+    }
+
+    #empresaInfo, .details-container {
+        padding: 15px;
+    }
+
+    #empresaInfo h2, .details-container h3 {
+        font-size: 1.3rem;
+    }
+
+    .info-card h4 {
+        font-size: 1rem;
+    }
+
+    .info-card p {
+        font-size: 0.85rem;
+    }
+}

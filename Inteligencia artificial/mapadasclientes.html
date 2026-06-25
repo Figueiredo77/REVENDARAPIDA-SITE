@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa da Praça - Revenda Rápida</title>
+    <link rel="stylesheet" href="mapadasclientes.css">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+</head>
+<body>
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Revenda Rapida</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Inicio</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="produtos.html">Acerto</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section id="mapSection">
+            <h2>Mapa com Clientes</h2>
+            <div id="map"></div>
+        </section>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import { collection, getDocs } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+    
+        // Obtendo os parâmetros da URL
+        const params = new URLSearchParams(window.location.search);
+        const vendedorId = params.get('vendedorId');
+        const praçaId = params.get('praçaId');
+    
+        // Função para inicializar o processo de autenticação e verificação do vendedor
+        const init = async () => {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    const empresaId = user.uid;
+                    console.log(`Usuário autenticado: ${empresaId}`);
+    
+                    if (!vendedorId) {
+                        console.error("Erro: Vendedor ID não encontrado na URL.");
+                        return;
+                    }
+    
+                    await mostrarClientesMapa(empresaId, vendedorId, praçaId);
+                } else {
+                    console.log("Usuário não autenticado. Redirecionando para a página inicial.");
+                    window.location.href = 'index.html';
+                }
+            });
+        };
+    
+        // Função para mostrar os clientes no mapa
+        const mostrarClientesMapa = async (empresaId, vendedorId, praçaId) => {
+            let clientes;
+            if (praçaId) {
+                clientes = await buscarClientes(empresaId, vendedorId, praçaId);
+            } else {
+                clientes = await buscarClientesTodasAsPraças(empresaId, vendedorId);
+            }
+            renderizarMapa(clientes);
+        };
+    
+        const buscarClientes = async (empresaId, vendedorId, praçaId) => {
+            try {
+                const clientesRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', praçaId, 'clientes');
+                const snapshot = await getDocs(clientesRef);
+    
+                if (snapshot.empty) {
+                    console.log("Nenhum cliente encontrado na coleção.");
+                    return [];
+                }
+
+                return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            } catch (error) {
+                console.error("Erro ao buscar clientes:", error);
+                return [];
+            }
+        };
+    
+        const buscarClientesTodasAsPraças = async (empresaId, vendedorId) => {
+            try {
+                const pracaRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças');
+                const pracaSnapshot = await getDocs(pracaRef);
+                const allClientes = [];
+
+                for (const pracaDoc of pracaSnapshot.docs) {
+                    const clientesRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'praças', pracaDoc.id, 'clientes');
+                    const clientesSnapshot = await getDocs(clientesRef);
+
+                    clientesSnapshot.docs.forEach((clienteDoc) => {
+                        allClientes.push({ id: clienteDoc.id, ...clienteDoc.data() });
+                    });
+                }
+                
+                return allClientes;
+            } catch (error) {
+                console.error("Erro ao buscar clientes de todas as praças:", error);
+                return [];
+            }
+        };
+    
+        const renderizarMapa = (clientes) => {
+            const map = L.map('map').setView([0, 0], 13);
+            const zoomLevel = clientes.length > 20 ? 10 : 13;
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }).addTo(map);
+    
+            clientes.forEach(cliente => {
+                const { coordenadas } = cliente;
+                if (coordenadas && coordenadas.latitude && coordenadas.longitude) {
+                    const { latitude, longitude } = coordenadas;
+                    L.marker([latitude, longitude])
+                    .addTo(map)
+                    .bindPopup(`<b>${cliente.nome}</b><br>CPF: ${cliente.cpf || 'Não informado'}`);
+
+                }
+            });
+    
+            if (clientes.length > 0) {
+                const bounds = clientes.map(cliente => [cliente.coordenadas.latitude, cliente.coordenadas.longitude]);
+                map.fitBounds(bounds);
+            }
+        };
+    
+        init();
+    </script>
+    
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+</body>
+</html>

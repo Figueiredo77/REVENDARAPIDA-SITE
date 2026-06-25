@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerenciar Produtos - Revenda Rápida</title>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/produtos.css">
+
+</head>
+
+<body>
+  <header>
+    <a href="/dashboard.html" class="logo">
+      <img src="/rr.png" alt="Revenda Rápida" class="logo-img" />
+    </a>
+    <h1>Gerenciar Produtos - Revenda Rápida</h1>
+    <nav aria-label="Navegação principal">
+      <ul role="menubar">
+        <li role="none"><a href="dashboard.html" role="menuitem">Inicio</a></li>
+        <li role="none"><a href="produtos.html" role="menuitem" aria-current="page">Produtos</a></li>
+        <li role="none"><a href="produtos.html" role="menuitem">Acerto</a></li>
+        <li role="none"><a href="praças.html" role="menuitem">Outros</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <div class="comandos">
+      <h2>Adicionar Produto</h2>
+      <form id="addProdutoForm">
+        <label for="produtoNome">Nome:</label>
+        <input type="text" id="produtoNome" required aria-required="true" />
+        <label for="produtoPreco">Preço:</label>
+        <input type="text" id="produtoPreco" required aria-required="true" />
+        <label for="semComissao">
+          <input type="checkbox" id="semComissao" /> Sem Comissão
+        </label>
+        <button type="submit">Adicionar Produto</button>
+      </form>
+      <p id="message" class="message"></p>
+
+      <div id="editFormContainer">
+        <h2>Editar Produto</h2>
+        <form id="editProdutoForm">
+          <input type="hidden" id="editProdutoId">
+          <label for="editProdutoNome">Nome:</label>
+          <input type="text" id="editProdutoNome" required aria-required="true">
+          <label for="editProdutoPreco">Preço:</label>
+          <input type="text" id="editProdutoPreco" required aria-required="true">
+          <label for="editSemComissao">
+            <input type="checkbox" id="editSemComissao"> Sem Comissão
+          </label>
+          <div>
+            <button type="submit">Salvar Alterações</button>
+            <button type="button" id="cancelEdit">Cancelar</button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+
+    <div class="produtos">
+      <h2>Lista de Produtos</h2>
+      <div class="search-container">
+        <label for="searchInput" class="sr-only">Pesquisar produtos</label>
+        <input type="text" id="searchInput" placeholder="Pesquisar produtos..." aria-label="Pesquisar produtos" />
+        <button id="filterNoCommission" class="filter-button">Mostrar Todos</button>
+      </div>
+      <div id="paginationControls" style="display: none; margin-bottom: 15px;">
+        <button id="prevPage" class="action-button">Anterior</button>
+        <span id="pageInfo" style="margin: 0 10px;">Página 1 de 1</span>
+        <button id="nextPage" class="action-button">Próxima</button>
+      </div>
+      <ul id="produtosList"></ul>
+    </div>
+    <div class="comandos">
+          <h2>Selecionar Produto</h2>
+      <label for="produtoEditSelect" class="sr-only">Selecionar produto para editar</label>
+      <select id="produtoEditSelect" aria-label="Selecionar produto para editar">
+        <option value="">Selecione um produto</option>
+      </select>
+      <button id="editarProdutoButton" class="action-button edit-button">
+        Editar Produto
+      </button>
+
+      <h2>Remover Produto</h2>
+      <label for="produtoRemoveSelect" class="sr-only">Selecionar produto para remover</label>
+      <select id="produtoRemoveSelect" aria-label="Selecionar produto para remover">
+        <option value="">Selecione um produto</option>
+      </select>
+      <button id="removerProdutoButton" class="action-button remove-button">
+        Remover Produto
+      </button>
+
+      <h2>Exportar Dados</h2>
+      <button id="exportButton" class="action-button">Exportar Produtos</button>
+</div>
+  </main>
+
+  <!-- Modal de Confirmação -->
+  <div id="confirmationModal" class="modal">
+    <div class="modal-content">
+      <h3>Confirmar Exclusão</h3>
+      <p>Tem certeza que deseja remover o produto <span id="productNameToDelete"></span>?</p>
+      <div class="modal-buttons">
+        <button id="confirmDelete" class="action-button remove-button">Sim, Remover</button>
+        <button id="cancelDelete" class="action-button">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { auth, db } from "./firebaseConfig.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+    import {
+      collection,
+      getDocs,
+      addDoc,
+      doc,
+      updateDoc,
+      deleteDoc,
+    } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+    let produtos = [];
+    let filtroAtivo = false;
+    let currentPage = 1;
+    const productsPerPage = 10;
+    let searchTimeout;
+
+    // Função para mostrar mensagens
+    function showMessage(message, type = 'success') {
+      const messageEl = document.getElementById('message');
+      messageEl.textContent = message;
+      messageEl.className = type === 'success' ? 'success-message' : 'error-message';
+      
+      setTimeout(() => {
+        messageEl.textContent = '';
+        messageEl.className = 'message';
+      }, 3000);
+    }
+
+    // Função para formatar preço
+    function formatPrice(value) {
+      return new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+      }).format(value);
+    }
+
+    // Formatar input de preço
+    function formatarPreco(precoInput) {
+      let preco = precoInput.value.replace(/\D/g, "");
+      if (preco) {
+        preco = (preco / 100).toFixed(2) + "";
+        preco = preco.replace(".", ",");
+        precoInput.value = "R$ " + preco.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      } else {
+        precoInput.value = "";
+      }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const userId = user.uid;
+        await carregarProdutos(userId);
+      } else {
+        window.location.href = "index.html";
+      }
+    });
+
+    async function carregarProdutos(userId) {
+      const produtosRef = collection(db, "empresas", userId, "produtos");
+      const snapshot = await getDocs(produtosRef);
+      const produtosList = document.getElementById("produtosList");
+      const produtoEditSelect = document.getElementById("produtoEditSelect");
+      const produtoRemoveSelect = document.getElementById("produtoRemoveSelect");
+
+      produtosList.innerHTML = "";
+      produtoEditSelect.innerHTML = '<option value="">Selecione um produto</option>';
+      produtoRemoveSelect.innerHTML = '<option value="">Selecione um produto</option>';
+
+      produtos = [];
+
+      snapshot.forEach((doc) => {
+        const produto = doc.data();
+        produtos.push({
+          id: doc.id,
+          nome: produto.nome,
+          preco: produto.preco,
+          semComissao: produto.semComissao || false,
+        });
+      });
+
+      produtos.sort((a, b) => a.nome.localeCompare(b.nome));
+      renderizarProdutos();
+      
+      produtos.forEach((produto) => {
+        const option = document.createElement("option");
+        option.value = produto.id;
+        option.textContent = produto.nome;
+        produtoEditSelect.appendChild(option);
+        produtoRemoveSelect.appendChild(option.cloneNode(true));
+      });
+    }
+
+    function renderizarProdutos() {
+      const produtosList = document.getElementById("produtosList");
+      const searchTerm = document.getElementById("searchInput").value.toLowerCase();
+      const paginationControls = document.getElementById("paginationControls");
+      
+      let produtosFiltrados = produtos.filter(produto => 
+        produto.nome.toLowerCase().includes(searchTerm)
+      );
+      
+      if (!filtroAtivo) {
+        produtosFiltrados = produtosFiltrados.filter(produto => produto.semComissao);
+      }
+      
+      // Mostrar/ocultar controles de paginação
+      if (produtosFiltrados.length > productsPerPage) {
+        paginationControls.style.display = 'flex';
+        updatePagination(produtosFiltrados);
+      } else {
+        paginationControls.style.display = 'none';
+        renderProductsList(produtosFiltrados);
+      }
+    }
+
+    function renderProductsList(productsToRender) {
+      const produtosList = document.getElementById("produtosList");
+      produtosList.innerHTML = "";
+
+      productsToRender.forEach((produto) => {
+        const li = document.createElement("li");
+        li.className = "produto-item";
+        li.innerHTML = `
+          <span>${produto.nome} - ${produto.preco}</span>
+          <span>${produto.semComissao ? "(Sem Comissão)" : ""}</span>
+        `;
+        produtosList.appendChild(li);
+      });
+    }
+
+    function updatePagination(filteredProducts) {
+      const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
+      const pageInfo = document.getElementById("pageInfo");
+      pageInfo.textContent = `Página ${currentPage} de ${totalPages}`;
+      
+      document.getElementById("prevPage").disabled = currentPage === 1;
+      document.getElementById("nextPage").disabled = currentPage === totalPages;
+      
+      const start = (currentPage - 1) * productsPerPage;
+      const end = start + productsPerPage;
+      const paginatedProducts = filteredProducts.slice(start, end);
+      
+      renderProductsList(paginatedProducts);
+    }
+
+    // Event Listeners
+    document.getElementById("produtoPreco").addEventListener("input", (event) => {
+      formatarPreco(event.target);
+    });
+
+    document.getElementById("editProdutoPreco").addEventListener("input", (event) => {
+      formatarPreco(event.target);
+    });
+
+    document.getElementById("produtoNome").addEventListener("input", (event) => {
+      event.target.value = event.target.value.toUpperCase();
+    });
+
+    document.getElementById("editProdutoNome").addEventListener("input", (event) => {
+      event.target.value = event.target.value.toUpperCase();
+    });
+
+    document.getElementById("addProdutoForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const userId = auth.currentUser.uid;
+      const nome = document.getElementById("produtoNome").value.trim();
+      const preco = document.getElementById("produtoPreco")
+        .value.replace("R$ ", "")
+        .replace(".", "")
+        .replace(",", ".");
+      const semComissao = document.getElementById("semComissao").checked;
+
+      if (produtos.some((p) => p.nome === nome)) {
+        showMessage("Este produto já existe!", "error");
+        return;
+      }
+
+      try {
+        await addDoc(collection(db, "empresas", userId, "produtos"), {
+          nome: nome,
+          preco: parseFloat(preco).toFixed(2),
+          semComissao: semComissao,
+        });
+        showMessage("Produto adicionado com sucesso!");
+        document.getElementById("addProdutoForm").reset();
+        await carregarProdutos(userId);
+        document.getElementById("produtoNome").focus();
+      } catch (error) {
+        console.error("Erro ao adicionar produto: ", error);
+        showMessage("Erro ao adicionar produto.", "error");
+      }
+    });
+
+    document.getElementById("editarProdutoButton").addEventListener("click", () => {
+      const produtoId = document.getElementById("produtoEditSelect").value;
+
+      if (!produtoId) {
+        showMessage("Selecione um produto para editar.", "error");
+        return;
+      }
+
+      const produtoSelecionado = produtos.find((p) => p.id === produtoId);
+      
+      document.getElementById("editProdutoId").value = produtoId;
+      document.getElementById("editProdutoNome").value = produtoSelecionado.nome;
+      document.getElementById("editProdutoPreco").value = produtoSelecionado.preco;
+      document.getElementById("editSemComissao").checked = produtoSelecionado.semComissao;
+      
+      document.getElementById("editFormContainer").style.display = "block";
+    });
+
+    document.getElementById("editProdutoForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const produtoId = document.getElementById("editProdutoId").value;
+      const nome = document.getElementById("editProdutoNome").value.trim();
+      const preco = document.getElementById("editProdutoPreco")
+        .value.replace("R$ ", "")
+        .replace(".", "")
+        .replace(",", ".");
+      const semComissao = document.getElementById("editSemComissao").checked;
+
+      const userId = auth.currentUser.uid;
+      const produtoRef = doc(db, "empresas", userId, "produtos", produtoId);
+
+      try {
+        await updateDoc(produtoRef, {
+          nome: nome,
+          preco: parseFloat(preco).toFixed(2),
+          semComissao: semComissao,
+        });
+        showMessage("Produto atualizado com sucesso!");
+        document.getElementById("editFormContainer").style.display = "none";
+        await carregarProdutos(userId);
+      } catch (error) {
+        console.error("Erro ao atualizar produto: ", error);
+        showMessage("Erro ao atualizar produto.", "error");
+      }
+    });
+
+    document.getElementById("cancelEdit").addEventListener("click", () => {
+      document.getElementById("editFormContainer").style.display = "none";
+    });
+
+    document.getElementById("removerProdutoButton").addEventListener("click", () => {
+      const produtoId = document.getElementById("produtoRemoveSelect").value;
+
+      if (!produtoId) {
+        showMessage("Selecione um produto para remover.", "error");
+        return;
+      }
+
+      const produtoSelecionado = produtos.find((p) => p.id === produtoId);
+      document.getElementById("productNameToDelete").textContent = produtoSelecionado.nome;
+      document.getElementById("confirmationModal").style.display = "block";
+    });
+
+    document.getElementById("confirmDelete").addEventListener("click", async () => {
+      const produtoId = document.getElementById("produtoRemoveSelect").value;
+      const userId = auth.currentUser.uid;
+      const produtoRef = doc(db, "empresas", userId, "produtos", produtoId);
+
+      try {
+        await deleteDoc(produtoRef);
+        showMessage("Produto removido com sucesso!");
+        document.getElementById("confirmationModal").style.display = "none";
+        await carregarProdutos(userId);
+      } catch (error) {
+        console.error("Erro ao remover produto: ", error);
+        showMessage("Erro ao remover produto.", "error");
+      }
+    });
+
+    document.getElementById("cancelDelete").addEventListener("click", () => {
+      document.getElementById("confirmationModal").style.display = "none";
+    });
+
+    document.getElementById("searchInput").addEventListener("input", () => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        currentPage = 1;
+        renderizarProdutos();
+      }, 300);
+    });
+
+    document.getElementById("filterNoCommission").addEventListener("click", () => {
+      filtroAtivo = !filtroAtivo;
+      const botaoFiltro = document.getElementById("filterNoCommission");
+      
+      botaoFiltro.textContent = filtroAtivo ? "Mostrar sem comissão" : "Mostrar Todos";
+      botaoFiltro.classList.toggle("active", !filtroAtivo);
+      
+      currentPage = 1;
+      renderizarProdutos();
+    });
+
+    document.getElementById("prevPage").addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderizarProdutos();
+      }
+    });
+
+    document.getElementById("nextPage").addEventListener("click", () => {
+      const searchTerm = document.getElementById("searchInput").value.toLowerCase();
+      let produtosFiltrados = produtos.filter(produto => 
+        produto.nome.toLowerCase().includes(searchTerm)
+      );
+      
+      if (!filtroAtivo) {
+        produtosFiltrados = produtosFiltrados.filter(produto => produto.semComissao);
+      }
+      
+      const totalPages = Math.ceil(produtosFiltrados.length / productsPerPage);
+      
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderizarProdutos();
+      }
+    });
+
+    document.getElementById("exportButton").addEventListener("click", () => {
+      const csvContent = "data:text/csv;charset=utf-8," 
+        + "Nome,Preço,Sem Comissão\n"
+        + produtos.map(p => `"${p.nome}","${p.preco}","${p.semComissao ? 'Sim' : 'Não'}"`).join("\n");
+      
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", "produtos.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      showMessage("Exportação concluída com sucesso!");
+    });
+
+    // Fechar modal ao clicar fora dele
+    window.addEventListener("click", (event) => {
+      const modal = document.getElementById("confirmationModal");
+      if (event.target === modal) {
+        modal.style.display = "none";
+      }
+    });
+  </script>
+</body>
+</html>

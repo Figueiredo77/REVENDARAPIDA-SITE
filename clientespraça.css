@@ -1,0 +1,615 @@
+/* =========================================
+   1. VARIÁVEIS & RESET (TEMA LIGHT PREMIUM)
+   ========================================= */
+:root {
+    /* Fundos */
+    --bg-body: #f3f4f6;       
+    --bg-card: #ffffff;
+    --bg-hover: #f9fafb;
+    --bg-input: #ffffff;
+    
+    /* Cores Principais */
+    --primary: #c6ac8f;       /* Dourado Base */
+    --primary-hover: #b09574;
+    --primary-gradient: linear-gradient(135deg, #c6ac8f 0%, #a88b6e 100%);
+    
+    /* Texto */
+    --text-main: #1f2937;     
+    --text-muted: #6b7280;    
+    
+    /* Bordas e Linhas */
+    --border-color: #e5e7eb;
+    
+    /* Status Colors */
+    --success-bg: #d1fae5;
+    --success-text: #065f46;
+    --warning-bg: #fef3c7;
+    --warning-text: #92400e;
+    --danger: #ef4444;
+
+    /* Design Tokens */
+    --radius: 10px;
+    --font-main: 'Afacad Flux', serif;
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --transition: all 0.2s ease;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-main); }
+
+body {
+    background-color: var(--bg-body);
+    color: var(--text-main);
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* =========================================
+   2. LAYOUT PRINCIPAL
+   ========================================= */
+.main-layout {
+    display: flex;
+    height: 100vh;
+    width: 100%;
+}
+
+/* --- Sidebar (Lista de Clientes) --- */
+.sidebar-lista {
+    width: 380px;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+}
+
+.sidebar-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-card);
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #0a0a0a;
+    color: #ffffff;
+    padding: 10px 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    height: 50px;
+    margin-bottom: 20px;
+        font-family: "Afacad Flux", serif; /* Mantendo a fonte padrão do header */
+        font-size: 1rem;
+
+}
+
+header .logo {
+    font-size: 1.2rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #c6ac8f;
+    text-decoration: none;
+    margin-right: 21px;
+}
+
+header h1 {
+    font-size: 1rem;
+    font-weight: normal;
+    color: #ffffff;
+    margin: 0;
+    flex-grow: 1;
+    text-align: center;
+}
+
+header nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    gap: 10px;
+}
+
+header nav ul li a {
+    color: #ffffff;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 5px;
+    transition: background-color 0.3s, color 0.3s;
+    position: relative;
+}
+
+header nav ul li a::after {
+    content: '';
+    display: block;
+    width: 0;
+    height: 2px;
+    background: #c6ac8f;
+    transition: width 0.3s;
+    margin: auto;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+}
+
+header nav ul li a:hover::after {
+    width: 100%;
+}
+
+header nav ul li a:hover {
+    color: #c6ac8f;
+}
+
+.logo-img {
+    max-width: 110px;
+    vertical-align: middle;
+    margin-right: 10px;
+}
+/* Inputs e Filtros na Sidebar */
+.search-bar {
+    position: relative;
+    margin-bottom: 10px;
+}
+
+.search-bar i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+}
+
+.search-bar input {
+    width: 100%;
+    padding: 10px 10px 10px 36px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    outline: none;
+    transition: var(--transition);
+}
+
+.search-bar input:focus { border-color: var(--primary); }
+
+.filter-bar {
+    margin-top: 5px;
+}
+
+.select-filter {
+    width: 100%;
+    padding: 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-input);
+    color: var(--text-main);
+    font-size: 0.9rem;
+    cursor: pointer;
+    outline: none;
+}
+.select-filter:focus { border-color: var(--primary); }
+
+/* Lista de Clientes */
+.clientes-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+}
+
+.client-item {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: var(--transition);
+    border-bottom: 1px solid transparent;
+    margin-bottom: 4px;
+}
+
+.client-item:hover { background-color: var(--bg-hover); }
+.client-item.active { background-color: #fdf8f3; border: 1px solid var(--primary); }
+
+.client-avatar {
+    width: 40px;
+    height: 40px;
+    background: var(--primary);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    margin-right: 12px;
+    font-size: 1rem;
+}
+
+/* Estilo para Clientes Atendidos */
+.client-item.attended .client-avatar {
+    background: var(--success-bg);
+    color: var(--success-text);
+}
+.client-item.attended .client-name {
+    color: var(--text-muted);
+}
+
+.client-info { flex: 1; }
+.client-name { font-weight: 500; font-size: 0.95rem; color: var(--text-main); }
+.client-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+/* --- Workspace (Detalhes) --- */
+.workspace {
+    flex: 1;
+    background: var(--bg-body);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Empty State */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-muted);
+    gap: 15px;
+}
+.empty-state i { font-size: 3rem; opacity: 0.3; }
+
+/* Painel de Detalhes */
+.details-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+}
+
+/* Workspace Header */
+.workspace-header {
+    background: var(--bg-card);
+    padding: 20px 30px;
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+}
+
+.client-main-info { margin-bottom: 20px; }
+.client-main-info h2 { font-size: 1.5rem; font-weight: 700; color: var(--text-main); }
+.header-actions { display: flex; gap: 8px; }
+
+/* Data e Hora */
+.kit-date-info {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Resumo Financeiro */
+.financial-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 15px;
+}
+
+.summary-item {
+    background: var(--bg-body);
+    padding: 12px;
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    border: 1px solid transparent;
+}
+.summary-item.highlight { background: var(--warning-bg); border-color: #fcd34d; }
+.summary-item span { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.summary-item strong { font-size: 1.1rem; color: var(--text-main); }
+
+/* Input de Comissão */
+.commission-box .input-wrapper {
+    display: flex;
+    align-items: center;
+    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 2px 8px;
+    margin-top: 2px;
+}
+.commission-box input {
+    width: 100%;
+    border: none;
+    text-align: right;
+    font-weight: bold;
+    color: var(--text-main);
+    font-size: 1rem;
+    outline: none;
+    background: transparent;
+}
+.commission-box i { font-size: 0.8rem; color: var(--text-muted); margin-left: 4px; }
+
+/* Workspace Body (Lista de Produtos) */
+.workspace-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 30px;
+}
+
+/* Toolbar de Produtos e Toggle */
+.products-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+/* Toggle Switch CSS */
+.switch-label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--text-main);
+    user-select: none;
+}
+.switch-label input { opacity: 0; width: 0; height: 0; }
+
+.slider {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 20px;
+    background-color: #e5e7eb;
+    border-radius: 34px;
+    transition: .4s;
+}
+.slider-ball {
+    position: absolute;
+    content: "";
+    height: 14px;
+    width: 14px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    border-radius: 50%;
+    transition: .4s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+input:checked + .slider { background-color: var(--primary); }
+input:checked + .slider .slider-ball { transform: translateX(20px); }
+
+/* Item do Produto (Card) */
+.product-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 15px;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: 60px 1fr auto auto auto; /* Layout Desktop */
+    align-items: center;
+    gap: 20px;
+    transition: var(--transition);
+}
+
+.prod-thumb {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #f3f4f6;
+}
+
+.prod-details { display: flex; flex-direction: column; }
+.prod-name { font-weight: 600; font-size: 1rem; color: var(--text-main); }
+.prod-price { font-size: 0.85rem; color: var(--text-muted); }
+
+.prod-controls { display: flex; gap: 15px; }
+
+.control-group { display: flex; flex-direction: column; align-items: center; }
+.control-group label { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 4px; }
+.qty-input {
+    width: 60px;
+    padding: 6px;
+    text-align: center;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 1rem;
+    outline: none;
+}
+.input-entregue { background: #f9fafb; color: var(--text-muted); }
+.input-devolvido { background: #fff; color: var(--primary); border-color: var(--primary); }
+
+.prod-subtotal { text-align: right; min-width: 80px; }
+.prod-subtotal small { font-size: 0.7rem; color: var(--text-muted); display: block; }
+.prod-subtotal div { font-weight: 700; color: var(--text-main); font-size: 1.1rem; }
+
+/* Workspace Footer (Barra de Adicionar) */
+.workspace-footer {
+    background: var(--bg-card);
+    padding: 15px 30px;
+    border-top: 1px solid var(--border-color);
+}
+
+.add-bar { position: relative; width: 100%; }
+.add-input {
+    width: 100%;
+    padding: 12px 12px 12px 40px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    outline: none;
+    background: var(--bg-body);
+}
+.add-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+
+.search-results-popover {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    width: 100%;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    max-height: 200px;
+    overflow-y: auto;
+    display: none;
+    margin-bottom: 5px;
+    z-index: 50;
+}
+.search-item { padding: 10px; cursor: pointer; border-bottom: 1px solid #f3f4f6; }
+.search-item:hover { background: var(--bg-hover); }
+
+/* =========================================
+   3. COMPONENTES & UTILITÁRIOS
+   ========================================= */
+.btn-icon-soft {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border-color);
+    background: white;
+    border-radius: 8px;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+}
+.btn-icon-soft:hover { background: var(--bg-hover); color: var(--primary); border-color: var(--primary); }
+.btn-icon-soft.danger:hover { color: var(--danger); border-color: var(--danger); background: #fef2f2; }
+
+.btn-primary-gold {
+    background: var(--primary-gradient);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: var(--radius);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* Modals */
+.modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(2px);
+}
+.modal-box {
+    background: white;
+    padding: 30px;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 400px;
+    box-shadow: var(--shadow-md);
+    text-align: center;
+}
+
+/* Toast */
+.toast {
+    background: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    box-shadow: var(--shadow-md);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    transform: translateX(120%);
+    transition: transform 0.3s ease;
+    border-left: 4px solid var(--primary);
+    min-width: 250px;
+}
+.toast-success { border-left-color: var(--success-text); }
+.toast-error { border-left-color: var(--danger); }
+.toast i { font-size: 1.2rem; }
+
+/* Loading */
+.spinner {
+    width: 40px; height: 40px;
+    border: 4px solid rgba(255,255,255,0.3);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 1s ease-in-out infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* =========================================
+   4. RESPONSIVIDADE (MOBILE)
+   ========================================= */
+.mobile-only { display: none; }
+.mobile-hide { display: block; }
+
+@media (max-width: 768px) {
+    .main-layout { position: relative; }
+    
+    /* Sidebar ocupa tela toda no mobile */
+    .sidebar-lista { width: 100%; height: 100%; border-right: none; }
+    
+    /* Workspace fica escondido e entra por cima */
+    .workspace {
+        display: none; 
+        position: fixed; inset: 0; 
+        z-index: 30; background: #f3f4f6;
+    }
+    .workspace.active { display: flex; }
+
+    .mobile-only { display: flex; }
+    .mobile-hide { display: none; }
+
+    /* Ajuste Header Mobile */
+    .workspace-header { padding: 15px; }
+    .client-main-info h2 { font-size: 1.2rem; }
+
+    /* Ajuste Grid Financeiro */
+    .financial-summary { grid-template-columns: 1fr 1fr; }
+    .summary-item.highlight { grid-column: 1 / -1; }
+
+    /* Ajuste Grid Produto no Mobile */
+    .product-item {
+        grid-template-columns: 50px 1fr 30px; /* Imagem | Texto | Botão Delete */
+        grid-template-areas: 
+            "img info del"
+            "controls controls controls"
+            "total total total";
+        gap: 10px;
+        padding: 12px;
+    }
+    
+    .prod-thumb { grid-area: img; width: 50px; height: 50px; }
+    .prod-details { grid-area: info; }
+    .btn-delete-item { grid-area: del; justify-self: end; }
+    
+    .prod-controls { 
+        grid-area: controls; 
+        justify-content: space-between; 
+        background: #f9fafb; 
+        padding: 8px; 
+        border-radius: 8px; 
+    }
+    
+    .prod-subtotal { 
+        grid-area: total; 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        border-top: 1px dashed var(--border-color); 
+        padding-top: 8px; 
+        width: 100%;
+        text-align: left;
+    }
+    .prod-subtotal small { display: inline; margin-right: 5px; }
+}

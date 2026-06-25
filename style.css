@@ -1,0 +1,354 @@
+/* =========================================
+   VARIÁVEIS GLOBAIS
+   ========================================= */
+:root {
+    --bg-dark: #0a0a0a;
+    --card-bg: #1a1a1a;
+    --card-hover: #252525;
+    --gold: #c6ac8f;
+    --gold-hover: #b89a7a;
+    --red-alert: #ff6b6b;
+    --text-white: #ffffff;
+    --text-gray: #d0d0d0;
+    --font-main: "Afacad Flux", serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: var(--font-main);
+    background-color: var(--bg-dark);
+    min-height: 100vh;
+    color: var(--text-white);
+}
+
+.background-image {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-image: url('https://asset.gecdesigns.com/img/wallpapers/aesthetic-lakeside-beauty-background-hd-wallpaper-sr10012409-1704894284394-cover.webp');
+    background-size: cover;
+    background-position: center;
+    opacity: 0.2;
+    z-index: -1;
+}
+
+/* =========================================
+   HEADER ORIGINAL (PRESERVADO)
+   ========================================= */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #0a0a0a;
+    padding: 10px 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    height: 50px;
+    margin-bottom: 20px;
+}
+
+.logo-img {
+    max-width: 110px;
+    vertical-align: middle;
+    margin-right: -5px;
+    transition: transform 0.3s ease;
+}
+.logo-img:hover { transform: translateX(2px); }
+
+header nav ul { list-style: none; display: flex; gap: 10px; }
+header nav ul li a {
+    color: #ffffff;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 5px;
+    transition: color 0.3s;
+    position: relative;
+}
+header nav ul li a::after {
+    content: ''; display: block; width: 0; height: 2px;
+    background: #c6ac8f; transition: width 0.3s;
+    margin: auto; position: absolute; bottom: 0; left: 0; right: 0;
+}
+header nav ul li a:hover::after { width: 100%; }
+header nav ul li a:hover { color: #c6ac8f; }
+
+button#logoutButton {
+    background-color: transparent;
+    color: #ffffff;
+    border: 1px solid #c6ac8f;
+    border-radius: 6px;
+    cursor: pointer;
+    padding: 8px 15px;
+    font-weight: 500;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+button#logoutButton:hover {
+    background-color: #c6ac8f;
+    color: #0a0a0a;
+    transform: translateY(-2px);
+}
+
+/* =========================================
+   LAYOUT PRINCIPAL
+   ========================================= */
+main {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    padding: 20px;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 1200px;
+}
+
+#empresaInfo {
+    padding: 20px;
+    border-radius: 12px;
+    background: rgba(26, 26, 26, 0.6);
+    backdrop-filter: blur(5px);
+    width: 100%;
+    max-width: 800px;
+    text-align: center;
+    margin: 0 auto;
+    border: 1px solid rgba(198, 172, 143, 0.1);
+}
+#empresaNome { font-size: 2rem; font-weight: bold; letter-spacing: 1px; }
+
+/* Grid das Colunas */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 30px;
+    width: 100%;
+}
+
+.details-container {
+    background-color: var(--card-bg);
+    border-radius: 12px;
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.25);
+    padding: 25px;
+    border: 1px solid #333;
+}
+
+.details-container h3 {
+    color: var(--text-white);
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+    border-bottom: 2px solid #333;
+    padding-bottom: 10px;
+}
+
+/* Cards */
+.cards-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    max-height: 500px;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+.cards-container::-webkit-scrollbar { width: 6px; }
+.cards-container::-webkit-scrollbar-thumb { background-color: #333; border-radius: 3px; }
+
+.info-card {
+    background-color: #222;
+    border-radius: 8px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border-left: 4px solid var(--gold);
+    position: relative;
+}
+.info-card:hover {
+    background-color: var(--card-hover);
+    transform: translateX(5px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+.info-card h4 { color: #ffebd4; margin-bottom: 5px; font-size: 1.1rem; }
+.info-card p { margin: 3px 0; color: var(--text-gray); font-size: 0.9rem; }
+
+.tag-semana {
+    position: absolute; top: 10px; right: 10px;
+    background: var(--gold); color: #000;
+    font-size: 0.7rem; padding: 2px 6px;
+    border-radius: 4px; font-weight: bold; text-transform: uppercase;
+}
+
+/* =========================================
+   ESTILOS DO CALENDÁRIO
+   ========================================= */
+.calendar-section { margin-bottom: 10px; }
+
+.calendar-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #333;
+}
+.calendar-header h3 { margin: 0; border: none; padding: 0; text-transform: capitalize; }
+
+.nav-btn {
+    background: transparent; border: 1px solid var(--gold); color: var(--gold);
+    border-radius: 50%; width: 32px; height: 32px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-weight: bold; transition: 0.3s;
+}
+.nav-btn:hover { background: var(--gold); color: #000; }
+
+.weekdays-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    text-align: center; font-weight: bold; color: var(--gold);
+    margin-bottom: 10px; font-size: 0.9rem;
+}
+
+.days-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;
+}
+
+.calendar-day {
+    padding: 5px; text-align: center;
+    background: rgba(255, 255, 255, 0.03); border-radius: 6px;
+    cursor: default; min-height: 60px;
+    display: flex; flex-direction: column; align-items: center;
+    font-size: 0.9rem;
+}
+.calendar-day.empty { background: transparent; }
+.calendar-day.today { border: 1px solid var(--gold); background: rgba(198, 172, 143, 0.15); }
+
+/* Pontinhos de evento */
+.event-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    margin-top: 4px; box-shadow: 0 0 3px rgba(0,0,0,0.5);
+}
+.event-dot.gold { background-color: var(--gold); }
+.event-dot.red { background-color: var(--red-alert); }
+
+.calendar-legend {
+    margin-top: 15px; display: flex; gap: 15px; justify-content: center; font-size: 0.8rem; color: var(--text-gray);
+}
+.dot-legend { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.dot-legend.gold { background-color: var(--gold); }
+.dot-legend.red { background-color: var(--red-alert); }
+
+/* =========================================
+   MODAL & UTILS
+   ========================================= */
+.modal {
+    display: none; position: fixed; z-index: 2000; left: 0; top: 0;
+    width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(3px);
+}
+.modal-content {
+    background-color: var(--card-bg); margin: 10% auto; padding: 30px;
+    border-radius: 12px; width: 90%; max-width: 500px;
+    border: 1px solid #333; position: relative;
+    animation: slideIn 0.3s ease;
+}
+.calendar-day.has-event {
+    cursor: pointer;
+    background: rgba(198, 172, 143, 0.05); /* Fundo sutil */
+    border: 1px solid rgba(198, 172, 143, 0.2);
+}
+
+.calendar-day.has-event:hover {
+    background: rgba(198, 172, 143, 0.2);
+    transform: scale(1.05);
+    z-index: 2;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+/* Lista de Eventos dentro do Modal */
+.modal-list-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.modal-event-item {
+    display: flex;
+    align-items: center;
+    background: #252525;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #333;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.modal-event-item:hover {
+    background: #333;
+    transform: translateX(5px);
+    border-color: var(--gold);
+}
+
+.event-icon {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 15px;
+    flex-shrink: 0;
+}
+.event-icon.gold { background-color: var(--gold); box-shadow: 0 0 5px var(--gold); }
+.event-icon.red { background-color: var(--red-alert); box-shadow: 0 0 5px var(--red-alert); }
+
+.event-info {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.event-info strong {
+    color: var(--text-white);
+    font-size: 1rem;
+}
+
+.event-info span {
+    color: var(--text-gray);
+    font-size: 0.85rem;
+}
+
+.event-arrow {
+    color: var(--gold);
+    font-weight: bold;
+}
+@keyframes slideIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; }}
+
+.close {
+    color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer;
+}
+.close:hover { color: var(--gold); }
+
+.detail-row {
+    display: flex; justify-content: space-between; padding: 10px 0;
+    border-bottom: 1px solid #333; color: var(--text-gray);
+}
+.detail-row strong { color: var(--text-white); }
+
+.btn-detalhes {
+    background-color: var(--gold); color: #0a0a0a; border: none;
+    border-radius: 6px; padding: 12px; margin-top: 25px;
+    cursor: pointer; font-weight: bold; width: 100%;
+}
+.btn-detalhes:hover { background-color: var(--gold-hover); }
+
+.loading-spinner {
+    width: 40px; height: 40px; border: 4px solid #333;
+    border-top: 4px solid var(--gold); border-radius: 50%;
+    margin: 30px auto; animation: spin 1s linear infinite;
+}
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+.no-data { text-align: center; padding: 20px; color: #888; font-style: italic; }
+
+/* Responsividade Header Original */
+@media (max-width: 768px) {
+    header { flex-wrap: wrap; height: auto; justify-content: center; }
+    .logo-img { margin-top: -20px; margin-bottom: -25px; }
+    header nav { width: 100%; }
+    header nav ul { justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+    #logoutButton { margin-top: 10px; width: 100%; }
+    .dashboard-grid { grid-template-columns: 1fr; }
+}

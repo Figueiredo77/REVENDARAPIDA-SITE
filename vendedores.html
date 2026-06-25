@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendedores - Revenda Rápida</title>
+    <link rel="stylesheet" href="vendedores.css">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Gerenciar Vendedores</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Inicio</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="produtos.html">Acerto</a></li>
+                <li><a href="praças.html">Outros</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="dashboard-container">
+        <aside class="sidebar-form">
+            <div class="card-glass">
+                <div class="card-header">
+                    <h3><i class="ri-user-add-line"></i> Novo Vendedor</h3>
+                </div>
+                <form id="addVendedorForm" class="vendedor-form">
+                    
+                    <fieldset>
+                        <legend>Dados Pessoais</legend>
+                        <div class="input-group">
+                            <i class="ri-user-line icon-input"></i>
+                            <input type="text" id="vendedorNome" placeholder="Nome Completo*" required>
+                        </div>
+                        <div class="row-duo">
+                             <div class="input-group">
+                                <i class="ri-mail-line icon-input"></i>
+                                <input type="email" id="vendedorEmail" placeholder="E-mail">
+                            </div>
+                            <div class="input-group">
+                                <i class="ri-whatsapp-line icon-input"></i>
+                                <input type="text" id="vendedorContato" maxlength="15" placeholder="Contato*" required>
+                            </div>
+                        </div>
+                        <div class="row-duo">
+                            <div class="input-group">
+                                <i class="ri-id-card-line icon-input"></i>
+                                <input type="text" id="vendedorCPF" maxlength="14" placeholder="CPF*" required>
+                            </div>
+                            <div class="input-group">
+                                <i class="ri-calendar-line icon-input"></i>
+                                <input type="date" id="vendedorDataNasc" required title="Data de Nascimento">
+                            </div>
+                        </div>
+                         <div class="input-group">
+                            <i class="ri-profile-line icon-input"></i>
+                            <input type="text" id="vendedorRG" maxlength="12" placeholder="RG">
+                        </div>
+                    </fieldset>
+
+                    <fieldset>
+                        <legend>Endereço</legend>
+                        <div class="row-duo">
+                            <div class="input-group">
+                                <i class="ri-map-pin-2-line icon-input"></i>
+                                <input type="text" id="vendedorCEP" maxlength="9" placeholder="CEP*" required>
+                            </div>
+                            <div class="input-group">
+                                <input type="text" id="vendedorCidade" placeholder="Cidade*" required>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <input type="text" id="vendedorBairro" placeholder="Bairro*" required>
+                        </div>
+                        <div class="row-duo">
+                            <div class="input-group" style="flex: 3;">
+                                <input type="text" id="vendedorRua" placeholder="Rua*" required>
+                            </div>
+                            <div class="input-group" style="flex: 1;">
+                                <input type="text" id="vendedorNumeroCasa" placeholder="Nº*" required>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <button type="submit" class="btn-submit">
+                        <i class="ri-check-line"></i> Cadastrar Vendedor
+                    </button>
+                    <p id="message" class="message"></p>
+                </form>
+            </div>
+        </aside>
+
+        <section class="content-list">
+            <div class="top-bar">
+                <h2>Vendedores da Equipe</h2>
+                <div class="search-box">
+                    <i class="ri-search-line"></i>
+                    <input type="text" id="searchInput" placeholder="Buscar por nome...">
+                </div>
+            </div>
+
+            <div id="vendedoresList" class="vendedores-grid">
+                </div>
+        </section>
+    </main>
+
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import { collection, getDocs, addDoc, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        let todosVendedores = []; // Armazena a lista localmente para a busca funcionar sem ir ao banco
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userId = user.uid;
+                await carregarVendedores(userId);
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+
+        // --- Funções de Formatação (Mantidas) ---
+        function permitirSomenteNumeros(event) {
+            const regex = /[^0-9]/g;
+            event.target.value = event.target.value.replace(regex, '');
+        }
+        function formatarCPF(event) {
+            let value = event.target.value.replace(/\D/g, '');
+            if (value.length <= 11) {
+                value = value.replace(/(\d{3})(\d)/, '$1.$2');
+                value = value.replace(/(\d{3})(\d)/, '$1.$2');
+                value = value.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+            }
+            event.target.value = value;
+        }
+        function formatarCEP(event) {
+            let value = event.target.value.replace(/\D/g, '');
+            if (value.length <= 8) {
+                value = value.replace(/(\d{5})(\d)/, '$1-$2');
+            }
+            event.target.value = value;
+        }
+        function formatarContato(event) {
+            let value = event.target.value.replace(/\D/g, '');
+            if (value.length <= 11) {
+                value = value.replace(/(\d{2})(\d)/, '($1) $2');
+                value = value.replace(/(\d{5})(\d{1,4})$/, '$1-$2');
+            }
+            event.target.value = value;
+        }
+
+        document.getElementById('vendedorCPF').addEventListener('input', (e) => { permitirSomenteNumeros(e); formatarCPF(e); });
+        document.getElementById('vendedorCEP').addEventListener('input', (e) => { permitirSomenteNumeros(e); formatarCEP(e); });
+        document.getElementById('vendedorContato').addEventListener('input', (e) => { permitirSomenteNumeros(e); formatarContato(e); });
+
+        // --- Lógica de Busca ---
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const termo = e.target.value.toLowerCase();
+            const filtrados = todosVendedores.filter(v => v.data.nome.toLowerCase().includes(termo));
+            renderizarLista(filtrados, auth.currentUser.uid);
+        });
+
+        // --- Carregar Dados ---
+        async function carregarVendedores(empresaId) {
+            const vendedoresRef = collection(db, 'empresas', empresaId, 'vendedores');
+            const snapshot = await getDocs(vendedoresRef);
+            
+            todosVendedores = [];
+            snapshot.forEach(doc => {
+                todosVendedores.push({ id: doc.id, data: doc.data() });
+            });
+
+            renderizarLista(todosVendedores, empresaId);
+        }
+
+        // --- Renderizar Cards (Visual Novo) ---
+        function renderizarLista(lista, empresaId) {
+            const container = document.getElementById('vendedoresList');
+            container.innerHTML = '';
+
+            if (lista.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="ri-user-unfollow-line"></i><p>Nenhum vendedor encontrado.</p></div>';
+                return;
+            }
+
+            lista.forEach(item => {
+                const vendedor = item.data;
+                const div = document.createElement('div');
+                div.className = 'vendedor-card';
+                
+                div.innerHTML = `
+                    <div class="card-top">
+                        <div class="avatar-placeholder">${vendedor.nome.charAt(0).toUpperCase()}</div>
+                        <div class="card-titles">
+                            <h4>${vendedor.nome}</h4>
+                            <span class="badge-code">COD: ${vendedor.codigo}</span>
+                        </div>
+                    </div>
+                    <div class="card-details">
+                        <p><i class="ri-smartphone-line"></i> ${vendedor.contato}</p>
+                        <p><i class="ri-mail-line"></i> ${vendedor.email || 'Não informado'}</p>
+                        <p><i class="ri-map-pin-line"></i> ${vendedor.cidade} - ${vendedor.bairro}</p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="vendedoresdetalhes.html?id=${item.id}" class="btn-details">Ver Detalhes</a>
+                        <button class="btn-remove" data-id="${item.id}"><i class="ri-delete-bin-line"></i></button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            // Reatribuir eventos de remover
+            document.querySelectorAll('.btn-remove').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const id = e.currentTarget.dataset.id; // currentTarget para pegar o botão mesmo se clicar no ícone
+                    if(confirm("Tem certeza que deseja remover este vendedor?")) {
+                        await removerVendedor(empresaId, id);
+                        await carregarVendedores(empresaId);
+                    }
+                });
+            });
+        }
+
+        async function removerVendedor(empresaId, vendedorId) {
+            try {
+                const vendedorDocRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId);
+                await deleteDoc(vendedorDocRef);
+            } catch (error) {
+                console.error("Erro ao remover", error);
+                alert("Erro ao remover vendedor.");
+            }
+        }
+
+        // --- Adicionar Vendedor ---
+        document.getElementById('addVendedorForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            
+            // Coleta de dados (igual ao original, apenas mais limpo)
+            const fields = ['Nome', 'Email', 'Contato', 'CPF', 'RG', 'DataNasc', 'Bairro', 'CEP', 'Cidade', 'Rua', 'NumeroCasa'];
+            const data = {};
+            let hasEmpty = false;
+
+            fields.forEach(field => {
+                const el = document.getElementById(`vendedor${field}`);
+                let val = el.value.trim();
+                // Limpeza de caracteres especiais para envio limpo (opcional, mantendo lógica original de replace onde necessário)
+                if(['Contato', 'CPF', 'RG', 'CEP'].includes(field)) val = val.replace(/\D/g, '');
+                
+                data[field.toLowerCase()] = val;
+                // Validação básica dos obrigatórios (RG e Email não são obrigatórios no seu form original)
+                if (!val && field !== 'RG' && field !== 'Email') hasEmpty = true;
+            });
+
+            if (hasEmpty) {
+                document.getElementById('message').innerText = "Preencha os campos obrigatórios.";
+                return;
+            }
+
+            const user = auth.currentUser;
+            if (user) {
+                try {
+                    const payload = {
+                        ...data,
+                        codigo: String(Math.floor(10000000 + Math.random() * 90000000))
+                    };
+                    await addDoc(collection(db, 'empresas', user.uid, 'vendedores'), payload);
+                    alert("Vendedor adicionado!");
+                    document.getElementById('addVendedorForm').reset();
+                    document.getElementById('message').innerText = "";
+                    carregarVendedores(user.uid);
+                } catch (error) {
+                    console.error(error);
+                    document.getElementById('message').innerText = "Erro ao salvar.";
+                }
+            }
+        });
+    </script>
+</body>
+</html>

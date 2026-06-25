@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerenciar Produtos - Revenda Rápida</title>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="produtos.css">
+</head>
+
+<body>
+  <header>
+      <a href="/dashboard.html" class="logo">
+          <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+      </a>
+      <h1>Gerenciar Produtos</h1>
+      <nav>
+          <ul>
+              <li><a href="dashboard.html">Inicio</a></li>
+              <li><a href="produtos.html">Produtos</a></li>
+              <li><a href="produtos.html">Acerto</a></li>
+              <li><a href="praças.html">Outros</a></li>
+          </ul>
+      </nav>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <div class="search-group">
+        <input type="text" id="searchInput" placeholder="Pesquisar por nome..." aria-label="Pesquisar">
+      </div>
+      
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button id="toggleFilter" class="btn btn-outline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+          Sem Comissão
+        </button>
+        
+        <button id="exportButton" class="btn btn-outline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Exportar
+        </button>
+
+        <button id="btnNovoProduto" class="btn btn-primary">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Novo Produto
+        </button>
+      </div>
+    </div>
+
+    <div id="loadingIndicator" class="loading-spinner">Carregando produtos...</div>
+    <div id="produtosGrid" class="produtos-grid"></div>
+    
+    <div id="paginationControls" style="display: none; justify-content: center; margin-top: 2rem; gap: 1rem; align-items: center;">
+        <button id="prevPage" class="btn btn-outline" style="padding: 0.5rem 1rem;">&larr;</button>
+        <span id="pageInfo" style="font-weight: 600;"></span>
+        <button id="nextPage" class="btn btn-outline" style="padding: 0.5rem 1rem;">&rarr;</button>
+    </div>
+  </main>
+
+  <div id="productModal" class="modal-overlay">
+    <div class="modal">
+      <h2 id="modalTitle">Novo Produto</h2>
+      <form id="productForm">
+        <input type="hidden" id="productId">
+        
+        <div class="form-group">
+          <label for="produtoNome">Nome do Produto</label>
+          <input type="text" id="produtoNome" required placeholder="Ex: CAMISETA P">
+        </div>
+
+        <div class="form-group">
+          <label for="produtoPreco">Preço (R$)</label>
+          <input type="text" id="produtoPreco" required placeholder="R$ 0,00">
+        </div>
+
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+            <input type="checkbox" id="semComissao" style="width: 20px; height: 20px;">
+            Produto sem comissão
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline closeModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Produto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="deleteModal" class="modal-overlay">
+    <div class="modal" style="max-width: 400px;">
+      <h2 style="color: var(--danger)">Excluir Produto</h2>
+      <p>Tem certeza que deseja excluir <strong id="deleteProductName"></strong>? Esta ação não pode ser desfeita.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline closeModal">Cancelar</button>
+        <button id="confirmDeleteBtn" class="btn" style="background: var(--danger); color: white;">Sim, Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script type="module">
+    import { auth, db } from "./firebaseConfig.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+    import {
+      collection,
+      getDocs,
+      addDoc,
+      doc,
+      updateDoc,
+      deleteDoc,
+    } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+    // --- Estado Global ---
+    let produtos = [];
+    let userId = null;
+    let produtoParaExcluirId = null;
+    
+    // Filtros e Paginação
+    let filtroSemComissao = false;
+    let currentPage = 1;
+    const itemsPerPage = 12; // Ajustado para Grid
+    let searchTimeout;
+
+    // --- Elementos DOM ---
+    const grid = document.getElementById('produtosGrid');
+    const loading = document.getElementById('loadingIndicator');
+    const productModal = document.getElementById('productModal');
+    const deleteModal = document.getElementById('deleteModal');
+    const productForm = document.getElementById('productForm');
+    const searchInput = document.getElementById('searchInput');
+
+    // --- Inicialização ---
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        userId = user.uid;
+        await carregarProdutos();
+      } else {
+        window.location.href = "index.html";
+      }
+    });
+
+    // --- Funções de Dados ---
+    async function carregarProdutos() {
+      loading.style.display = 'block';
+      grid.innerHTML = '';
+      
+      try {
+        const produtosRef = collection(db, "empresas", userId, "produtos");
+        const snapshot = await getDocs(produtosRef);
+        
+        produtos = [];
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          produtos.push({ id: doc.id, ...data });
+        });
+
+        // Ordenação alfabética
+        produtos.sort((a, b) => a.nome.localeCompare(b.nome));
+        
+        renderizarGrid();
+      } catch (error) {
+        showToast("Erro ao carregar produtos: " + error.message, "error");
+      } finally {
+        loading.style.display = 'none';
+      }
+    }
+
+    // --- Renderização ---
+    function renderizarGrid() {
+        const term = searchInput.value.toLowerCase();
+        
+        // 1. Filtragem
+        let filtrados = produtos.filter(p => p.nome.toLowerCase().includes(term));
+        if (filtroSemComissao) {
+            filtrados = filtrados.filter(p => p.semComissao);
+        }
+
+        // 2. Paginação
+        const totalPages = Math.ceil(filtrados.length / itemsPerPage) || 1;
+        if (currentPage > totalPages) currentPage = 1;
+        
+        const start = (currentPage - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+        const pageItems = filtrados.slice(start, end);
+
+        // 3. HTML Generation
+        grid.innerHTML = '';
+        
+        if (pageItems.length === 0) {
+            grid.innerHTML = `
+                <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: #888;">
+                    <p>Nenhum produto encontrado.</p>
+                </div>
+            `;
+        }
+
+        pageItems.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'produto-card';
+            card.innerHTML = `
+                <div>
+                    <div class="card-header">
+                        <span class="card-title">${p.nome}</span>
+                        ${p.semComissao ? '<span class="badge no-commission">Sem Comissão</span>' : ''}
+                    </div>
+                    <div class="card-price">${p.preco}</div>
+                </div>
+                <div class="card-actions">
+                    <button class="action-btn edit-btn" onclick="triggerEdit('${p.id}')">
+                        Editar
+                    </button>
+                    <button class="action-btn delete-btn" onclick="triggerDelete('${p.id}')">
+                        Excluir
+                    </button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+
+        updatePaginationControls(totalPages);
+    }
+
+    function updatePaginationControls(totalPages) {
+        const controls = document.getElementById('paginationControls');
+        const pageInfo = document.getElementById('pageInfo');
+        const prev = document.getElementById('prevPage');
+        const next = document.getElementById('nextPage');
+
+        if (totalPages <= 1 && produtos.length > 0) {
+            controls.style.display = 'none';
+            return;
+        }
+        
+        controls.style.display = 'flex';
+        pageInfo.textContent = `Página ${currentPage} de ${totalPages}`;
+        prev.disabled = currentPage === 1;
+        next.disabled = currentPage === totalPages;
+    }
+
+    // --- UI Helpers (Toasts e Formatação) ---
+    window.formatarPrecoInput = (input) => {
+        let value = input.value.replace(/\D/g, "");
+        if (value) {
+            value = (value / 100).toFixed(2) + "";
+            value = value.replace(".", ",");
+            input.value = "R$ " + value.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+    };
+
+    function showToast(msg, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        
+        // Ícone baseado no tipo
+        const icon = type === 'success' ? '✅' : '⚠️';
+        
+        toast.innerHTML = `<span>${icon}</span> <span>${msg}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    // --- Lógica de Modais ---
+    // Precisamos expor essas funções ao window porque os botões são criados dinamicamente
+    window.triggerEdit = (id) => {
+        const p = produtos.find(prod => prod.id === id);
+        if (!p) return;
+
+        document.getElementById('modalTitle').textContent = 'Editar Produto';
+        document.getElementById('productId').value = id;
+        document.getElementById('produtoNome').value = p.nome;
+        document.getElementById('produtoPreco').value = p.preco;
+        document.getElementById('semComissao').checked = p.semComissao;
+        
+        productModal.classList.add('open');
+    };
+
+    window.triggerDelete = (id) => {
+        const p = produtos.find(prod => prod.id === id);
+        produtoParaExcluirId = id;
+        document.getElementById('deleteProductName').textContent = p.nome;
+        deleteModal.classList.add('open');
+    };
+
+    // Eventos de fechar modal
+    document.querySelectorAll('.closeModal').forEach(btn => {
+        btn.addEventListener('click', () => {
+            productModal.classList.remove('open');
+            deleteModal.classList.remove('open');
+        });
+    });
+
+    // --- Event Listeners ---
+    
+    // 1. Abrir Modal Novo
+    document.getElementById('btnNovoProduto').addEventListener('click', () => {
+        document.getElementById('modalTitle').textContent = 'Novo Produto';
+        productForm.reset();
+        document.getElementById('productId').value = '';
+        productModal.classList.add('open');
+        setTimeout(() => document.getElementById('produtoNome').focus(), 100);
+    });
+
+    // 2. Salvar (Adicionar ou Editar)
+    productForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const id = document.getElementById('productId').value;
+        const nome = document.getElementById('produtoNome').value.trim().toUpperCase();
+        let preco = document.getElementById('produtoPreco').value;
+        const semComissao = document.getElementById('semComissao').checked;
+
+        // Formatação limpa do preço para salvar
+        if(!preco.includes("R$")) preco = "R$ " + parseFloat(preco).toFixed(2).replace('.', ',');
+        const precoNumerico = preco.replace("R$ ", "").replace(".", "").replace(",", ".");
+
+        if (!id) {
+            // Adicionar Novo
+            if (produtos.some(p => p.nome === nome)) {
+                showToast("Já existe um produto com este nome!", "error");
+                return;
+            }
+            try {
+                await addDoc(collection(db, "empresas", userId, "produtos"), {
+                    nome, preco, semComissao
+                });
+                showToast("Produto criado com sucesso!");
+            } catch (err) { console.error(err); showToast("Erro ao criar.", "error"); }
+        } else {
+            // Editar Existente
+            try {
+                await updateDoc(doc(db, "empresas", userId, "produtos", id), {
+                    nome, preco, semComissao
+                });
+                showToast("Produto atualizado!");
+            } catch (err) { console.error(err); showToast("Erro ao atualizar.", "error"); }
+        }
+
+        productModal.classList.remove('open');
+        await carregarProdutos(); // Recarrega para garantir consistência
+    });
+
+    // 3. Confirmar Exclusão
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+        if (!produtoParaExcluirId) return;
+        
+        try {
+            await deleteDoc(doc(db, "empresas", userId, "produtos", produtoParaExcluirId));
+            showToast("Produto removido.");
+            deleteModal.classList.remove('open');
+            await carregarProdutos();
+        } catch (err) {
+            showToast("Erro ao remover.", "error");
+        }
+    });
+
+    // 4. Input Masks e Filtros
+    document.getElementById('produtoPreco').addEventListener('input', (e) => window.formatarPrecoInput(e.target));
+    document.getElementById('produtoNome').addEventListener('input', (e) => e.target.value = e.target.value.toUpperCase());
+    
+    searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            currentPage = 1;
+            renderizarGrid();
+        }, 300);
+    });
+
+    document.getElementById('toggleFilter').addEventListener('click', function() {
+        filtroSemComissao = !filtroSemComissao;
+        this.classList.toggle('active', filtroSemComissao);
+        renderizarGrid();
+    });
+
+    // 5. Paginação
+    document.getElementById('prevPage').addEventListener('click', () => {
+        if (currentPage > 1) { currentPage--; renderizarGrid(); }
+    });
+    document.getElementById('nextPage').addEventListener('click', () => {
+        currentPage++; renderizarGrid();
+    });
+
+    // 6. Exportar
+    document.getElementById('exportButton').addEventListener('click', () => {
+        const csvContent = "data:text/csv;charset=utf-8," 
+            + "Nome,Preço,Sem Comissão\n" 
+            + produtos.map(p => `"${p.nome}","${p.preco}","${p.semComissao ? 'Sim' : 'Não'}"`).join("\n");
+        const link = document.createElement("a");
+        link.href = encodeURI(csvContent);
+        link.download = "produtos.csv";
+        link.click();
+    });
+
+  </script>
+</body>
+</html>

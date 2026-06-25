@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clientes - Revenda Rápida</title>
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <style>
+        /* Reset de estilo */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Configurações gerais do corpo */
+        body {
+            font-family: "Afacad Flux", serif;
+            background-color: #1A1A1A;
+            color: #E0E0E0;
+            line-height: 1.6;
+            opacity: 0; /* Começa invisível para a animação */
+            transition: opacity 1.5s ease-in;
+        }
+
+        body.loaded {
+            opacity: 1; /* Transiciona para visível após o carregamento */
+        }
+
+        /* Cabeçalho */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #0D0D0D;
+            padding: 10px 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            height: 50px;
+            margin-bottom: 20px;
+        }
+
+        header .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #D4AF37;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+        }
+
+        .logo-img {
+            max-width: 110px;
+            vertical-align: middle;
+            margin-right: 10px;
+        }
+
+        header h1 {
+            font-size: 0.9rem;
+            font-weight: normal;
+            color: #FFFFFF;
+            flex-grow: 1;
+            text-align: center;
+        }
+
+        nav ul {
+            list-style: none;
+            display: flex;
+            gap: 20px;
+        }
+
+        nav a {
+            color: #B0B0B0;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: bold;
+            transition: color 0.3s, transform 0.2s;
+        }
+
+        nav a:hover {
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        /* Container principal */
+        main {
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Seções */
+        .filtro-section,
+        .clientes-section,
+        #clienteDetalhes {
+            background-color: #262626;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .filtro-section {
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .clientes-section {
+            flex: 1;
+        }
+
+        /* Listagem de clientes */
+        .list-container {
+            background-color: #1A1A1A;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.1);
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 10px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .clientes-list {
+            list-style: none;
+            padding: 0;
+            display: contents;
+        }
+
+        .cliente-item {
+            color: #E0E0E0;
+            background-color: #333333;
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .cliente-item:hover {
+            background-color: #444444;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .cliente-item.selected {
+            background-color: #fff;
+            color: #1A1A1A;
+            font-weight: bold;
+        }
+
+        /* Seção de detalhes do cliente */
+        #clienteDetalhes {
+            flex: 2;
+            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+            display: none;
+            opacity: 0;
+            transform: translateX(20px);
+        }
+
+        #clienteDetalhes.visible {
+            display: block;
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        h2 {
+            margin-bottom: 15px;
+            border-bottom: 2px solid #fff;
+            padding-bottom: 5px;
+            color: #FFFFFF;
+        }
+
+        h3 {
+            color: #fff;
+            margin-top: 15px;
+            margin-bottom: 10px;
+        }
+
+        /* Novo estilo para o layout de detalhes */
+        #detalhesPessoais {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 20px;
+        }
+
+        #detalhesPessoais .full-width {
+            grid-column: 1 / -1;
+        }
+
+        button {
+            background-color: #3A3A3A;
+            color: #fff;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s, color 0.3s, transform 0.2s;
+        }
+
+        button:hover {
+            background-color: #fff;
+            color: #1A1A1A;
+            transform: scale(1.05);
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .action-buttons button {
+            flex: 0 1 auto;
+        }
+
+        .delete-button {
+            background-color: #8B0000;
+            border-color: #8B0000;
+            color: white;
+        }
+
+        .delete-button:hover {
+            background-color: #B22222;
+            color: white;
+        }
+
+        select,
+        input[type="text"],
+        input[type="date"] {
+            padding: 12px;
+            border: 1px solid #555555;
+            background-color: #2D2D2D;
+            color: #E0E0E0;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        select:focus,
+        input:focus {
+            outline: none;
+            border-color: #fff;
+            box-shadow: 0 0 5px rgba(212, 175, 55, 0.5);
+        }
+
+        #mensagemNenhumCliente {
+            font-size: 20px;
+            color: #FF6347;
+            animation: mensagemLoop 1.5s ease-in-out infinite;
+            text-align: center;
+            grid-column: 1 / -1;
+            padding: 20px;
+        }
+
+        @keyframes mensagemLoop {
+            0% {
+                opacity: 0.5;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.5;
+            }
+        }
+
+        .search-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-container input {
+            padding-right: 40px;
+        }
+
+        .search-container .clear-button {
+            position: absolute;
+            right: 5px;
+            background: none;
+            border: none;
+            color: #999999;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 5px;
+            display: none;
+            transition: color 0.2s;
+        }
+
+        .search-container .clear-button:hover {
+            color: #E0E0E0;
+        }
+
+        /* Estilos para o formulário de novo cliente (modal) */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1001;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-content {
+            background-color: #2D2D2D;
+            padding: 30px;
+            border: 1px solid #444444;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 550px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            position: relative;
+            animation: slideIn 0.4s ease-out;
+            color: #E0E0E0;
+        }
+
+        .close-button {
+            color: #B0B0B0;
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .close-button:hover,
+        .close-button:focus {
+            color: white;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            main {
+                flex-direction: column;
+                padding: 15px;
+                gap: 15px;
+            }
+
+            header {
+                flex-direction: column;
+                height: auto;
+                padding: 10px;
+            }
+
+            header .logo {
+                margin-right: 0;
+                margin-bottom: 10px;
+            }
+
+            header h1 {
+                font-size: 0.9rem;
+            }
+
+            nav ul {
+                justify-content: center;
+            }
+
+            .filtro-section {
+                width: 100%;
+            }
+
+            .list-container {
+                grid-template-columns: 1fr;
+                max-height: 400px;
+            }
+            
+            #detalhesPessoais {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Gerenciar Clientes - Revenda Rápida</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Inicio</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="produtos.html">Acerto</a></li>
+                <li><a href="praças.html">Outros</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section class="filtro-section">
+            <h2>Filtrar e Adicionar</h2>
+            <div class="form-group">
+                <label for="vendedorSelect">Selecione um Vendedor:</label>
+                <select id="vendedorSelect">
+                    <option value="">Todos os Vendedores</option>
+                </select>
+            </div>
+            <div class="form-group search-container">
+                <label for="pesquisaCliente">Pesquisar Cliente:</label>
+                <input type="text" id="pesquisaCliente" placeholder="Digite o nome do cliente...">
+                <button type="button" class="clear-button" id="clearSearch">x</button>
+            </div>
+            <button id="adicionarClienteBtn">Adicionar Novo Cliente</button>
+        </section>
+
+        <section class="clientes-section">
+            <h2>Lista de Clientes</h2>
+            <div class="list-container">
+                <ul id="clientesList" class="clientes-list">
+                    </ul>
+                <p id="mensagemNenhumCliente" style="display: none;">
+                    <span>Você ainda não possui clientes!</span>
+                </p>
+            </div>
+        </section>
+
+        <section id="clienteDetalhes">
+            <h2>Detalhes do Cliente</h2>
+            <div id="detalhesPessoais">
+                </div>
+            <div class="action-buttons">
+                <button id="editarClienteBtn">Editar</button>
+                <button id="salvarEdicaoBtn" style="display: none;">Salvar</button>
+                <button id="cancelarEdicaoBtn" style="display: none;">Cancelar</button>
+                <button id="excluirClienteBtn" class="delete-button">Excluir</button>
+            </div>
+            <button id="fecharPainel">Fechar</button>
+        </section>
+    </main>
+
+    <div id="clienteModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h2 id="modalTitle">Adicionar Novo Cliente</h2>
+            <form id="clienteForm">
+                <input type="hidden" id="clienteId">
+                <div class="form-group">
+                    <label for="nome">Nome:</label>
+                    <input type="text" id="nome" required>
+                </div>
+                <div class="form-group">
+                    <label for="cpf">CPF:</label>
+                    <input type="text" id="cpf" required>
+                </div>
+                <div class="form-group">
+                    <label for="datadenasc">Data de Nascimento:</label>
+                    <input type="date" id="datadenasc" required>
+                </div>
+                <div class="form-group">
+                    <label for="contato1">Contato 1:</label>
+                    <input type="text" id="contato1">
+                </div>
+                <div class="form-group">
+                    <label for="contato2">Contato 2:</label>
+                    <input type="text" id="contato2">
+                </div>
+                <div class="form-group">
+                    <label for="rua">Rua:</label>
+                    <input type="text" id="rua">
+                </div>
+                <div class="form-group">
+                    <label for="bairro">Bairro:</label>
+                    <input type="text" id="bairro">
+                </div>
+                <div class="form-group">
+                    <label for="cidade">Cidade:</label>
+                    <input type="text" id="cidade">
+                </div>
+                <div class="form-group">
+                    <label for="estado">Estado:</label>
+                    <input type="text" id="estado">
+                </div>
+                <div class="form-group">
+                    <label for="latitude">Latitude:</label>
+                    <input type="text" id="latitude">
+                </div>
+                <div class="form-group">
+                    <label for="longitude">Longitude:</label>
+                    <input type="text" id="longitude">
+                </div>
+                <button type="submit" id="submitFormBtn">Salvar</button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import {
+            auth,
+            db
+        } from './firebaseConfig.js';
+        import {
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import {
+            collection,
+            getDocs,
+            doc,
+            getDoc,
+            addDoc,
+            updateDoc,
+            deleteDoc,
+            query,
+            where
+        } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        let empresaId = null;
+        let selectedClientId = null;
+        let currentVendedorId = null;
+        let currentClientData = null;
+
+        // Animação de carregamento
+        document.addEventListener('DOMContentLoaded', () => {
+            document.body.classList.add('loaded');
+        });
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                empresaId = user.uid;
+                try {
+                    await carregarVendedores(empresaId);
+                    await carregarClientes(empresaId, null);
+                } catch (error) {
+                    console.error("Erro ao carregar dados iniciais:", error);
+                }
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+
+        const pesquisaInput = document.getElementById('pesquisaCliente');
+        const clearSearchBtn = document.getElementById('clearSearch');
+        const clientesList = document.getElementById('clientesList');
+        const vendedorSelect = document.getElementById('vendedorSelect');
+        const clienteDetalhesPainel = document.getElementById('clienteDetalhes');
+        const detalhesPessoaisDiv = document.getElementById('detalhesPessoais');
+        const editarClienteBtn = document.getElementById('editarClienteBtn');
+        const salvarEdicaoBtn = document.getElementById('salvarEdicaoBtn');
+        const cancelarEdicaoBtn = document.getElementById('cancelarEdicaoBtn');
+        const excluirClienteBtn = document.getElementById('excluirClienteBtn');
+        const adicionarClienteBtn = document.getElementById('adicionarClienteBtn');
+        const clienteModal = document.getElementById('clienteModal');
+        const fecharModalBtn = clienteModal.querySelector('.close-button');
+        const clienteForm = document.getElementById('clienteForm');
+        const fecharPainel = document.getElementById('fecharPainel');
+
+
+        // Event Listeners
+        pesquisaInput.addEventListener('keyup', filtrarClientes);
+        pesquisaInput.addEventListener('input', () => {
+            clearSearchBtn.style.display = pesquisaInput.value ? 'block' : 'none';
+        });
+        clearSearchBtn.addEventListener('click', () => {
+            pesquisaInput.value = '';
+            filtrarClientes();
+            clearSearchBtn.style.display = 'none';
+        });
+        vendedorSelect.addEventListener('change', () => {
+            currentVendedorId = vendedorSelect.value || null;
+            carregarClientes(empresaId, currentVendedorId);
+            limparDetalhesCliente();
+        });
+        fecharPainel.addEventListener('click', () => {
+            clienteDetalhesPainel.classList.remove('visible');
+            const selectedItem = document.querySelector('.cliente-item.selected');
+            if (selectedItem) {
+                selectedItem.classList.remove('selected');
+            }
+        });
+        adicionarClienteBtn.addEventListener('click', () => {
+            abrirModal();
+        });
+        fecharModalBtn.addEventListener('click', () => {
+            fecharModal();
+        });
+        window.onclick = function(event) {
+            if (event.target == clienteModal) {
+                fecharModal();
+            }
+        };
+
+        editarClienteBtn.addEventListener('click', () => {
+            alternarModoEdicao(true);
+        });
+
+        cancelarEdicaoBtn.addEventListener('click', () => {
+            exibirDetalhesCliente(selectedClientId, empresaId, currentVendedorId);
+        });
+
+        excluirClienteBtn.addEventListener('click', async () => {
+            if (confirm("Tem certeza que deseja excluir este cliente? Esta ação é irreversível.")) {
+                if (selectedClientId) {
+                    await excluirCliente(selectedClientId, empresaId, currentVendedorId);
+                }
+            }
+        });
+
+        clienteForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const clienteId = document.getElementById('clienteId').value;
+            const dados = {
+                nome: document.getElementById('nome').value,
+                cpf: document.getElementById('cpf').value,
+                datadenasc: document.getElementById('datadenasc').value,
+                contato1: document.getElementById('contato1').value,
+                contato2: document.getElementById('contato2').value,
+                endereço: {
+                    rua: document.getElementById('rua').value,
+                    bairro: document.getElementById('bairro').value,
+                    cidade: document.getElementById('cidade').value,
+                    estado: document.getElementById('estado').value
+                },
+                coordenadas: {
+                    latitude: document.getElementById('latitude').value,
+                    longitude: document.getElementById('longitude').value
+                },
+                empresaId: empresaId,
+            };
+            if (clienteId) {
+                await salvarEdicao(clienteId, dados);
+            } else {
+                await adicionarNovoCliente(dados);
+            }
+            fecharModal();
+        });
+
+        async function carregarVendedores(empresaId) {
+            const vendedoresRef = collection(db, 'empresas', empresaId, 'vendedores');
+            const snapshot = await getDocs(vendedoresRef);
+            vendedorSelect.innerHTML = '<option value="">Todos os Vendedores</option>';
+            snapshot.forEach(doc => {
+                const option = document.createElement('option');
+                option.value = doc.id;
+                option.textContent = doc.data().nome || `Vendedor ${doc.id}`;
+                vendedorSelect.appendChild(option);
+            });
+        }
+
+        async function carregarClientes(empresaId, vendedorId) {
+            clientesList.innerHTML = '';
+            const mensagemNenhumCliente = document.getElementById('mensagemNenhumCliente');
+            let clientesRef;
+            if (vendedorId) {
+                clientesRef = collection(db, 'empresas', empresaId, 'vendedores', vendedorId, 'todasclientes');
+            } else {
+                clientesRef = query(collection(db, 'todasclientes'), where("empresaId", "==", empresaId));
+            }
+            try {
+                const snapshot = await getDocs(clientesRef);
+                if (snapshot.empty) {
+                    mensagemNenhumCliente.style.display = 'block';
+                } else {
+                    mensagemNenhumCliente.style.display = 'none';
+                    snapshot.forEach((documentSnapshot, index) => {
+                        const dadosCliente = documentSnapshot.data();
+                        const li = document.createElement('li');
+                        li.classList.add('cliente-item');
+                        li.textContent = `${index + 1} - ${dadosCliente.nome}`;
+                        li.onclick = () => {
+                            exibirDetalhesCliente(documentSnapshot.id, empresaId, vendedorId);
+                            document.querySelectorAll('.cliente-item').forEach(item => item.classList.remove('selected'));
+                            li.classList.add('selected');
+                        };
+                        clientesList.appendChild(li);
+                    });
+                }
+            } catch (error) {
+                console.error("Erro ao carregar clientes:", error);
+            }
+        }
+
+        function filtrarClientes() {
+            const filter = pesquisaInput.value.toLowerCase();
+            const clientes = clientesList.getElementsByClassName('cliente-item');
+            let encontrado = false;
+            for (let i = 0; i < clientes.length; i++) {
+                const cliente = clientes[i];
+                const textoCliente = cliente.textContent || cliente.innerText;
+                if (textoCliente.toLowerCase().indexOf(filter) > -1) {
+                    cliente.style.display = "";
+                    encontrado = true;
+                } else {
+                    cliente.style.display = "none";
+                }
+            }
+            const mensagemNenhumCliente = document.getElementById('mensagemNenhumCliente');
+            mensagemNenhumCliente.style.display = encontrado ? 'none' : 'block';
+        }
+
+        async function exibirDetalhesCliente(clienteId, empresaId, vendedorId) {
+            selectedClientId = clienteId;
+            try {
+                let clienteDocRef;
+                if (vendedorId) {
+                    clienteDocRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'todasclientes', clienteId);
+                } else {
+                    clienteDocRef = doc(db, 'todasclientes', clienteId);
+                }
+                const clienteDoc = await getDoc(clienteDocRef);
+                if (clienteDoc.exists()) {
+                    currentClientData = clienteDoc.data();
+                    detalhesPessoaisDiv.innerHTML = `
+                        <div>
+                            <p><strong>Nome:</strong> ${currentClientData.nome}</p>
+                            <p><strong>CPF:</strong> ${currentClientData.cpf}</p>
+                            <p><strong>Data de Nascimento:</strong> ${currentClientData.datadenasc}</p>
+                            <p><strong>Contato 1:</strong> ${currentClientData.contato1 || "Não informado"}</p>
+                            <p><strong>Contato 2:</strong> ${currentClientData.contato2 || "Não informado"}</p>
+                        </div>
+                        <div>
+                            <h3>Endereço</h3>
+                            <p><strong>Rua:</strong> ${currentClientData.endereço.rua}</p>
+                            <p><strong>Bairro:</strong> ${currentClientData.endereço.bairro}</p>
+                            <p><strong>Cidade:</strong> ${currentClientData.endereço.cidade}</p>
+                            <p><strong>Estado:</strong> ${currentClientData.endereço.estado}</p>
+                            <p><strong>Coordenadas:</strong> Latitude: ${currentClientData.coordenadas.latitude}, Longitude: ${currentClientData.coordenadas.longitude}</p>
+                        </div>
+                    `;
+                    clienteDetalhesPainel.classList.add('visible');
+                    alternarModoEdicao(false);
+                } else {
+                    console.error("Documento do cliente não encontrado.");
+                }
+            } catch (error) {
+                console.error("Erro ao buscar detalhes do cliente:", error);
+            }
+        }
+
+        function alternarModoEdicao(modoEdicao) {
+            if (!currentClientData) return;
+
+            if (modoEdicao) {
+                const formHTML = `
+                    <div class="form-group"><label>Nome:</label><input type="text" id="edit-nome" value="${currentClientData.nome}"></div>
+                    <div class="form-group"><label>CPF:</label><input type="text" id="edit-cpf" value="${currentClientData.cpf}"></div>
+                    <div class="form-group"><label>Data de Nasc.:</label><input type="date" id="edit-datadenasc" value="${currentClientData.datadenasc}"></div>
+                    <div class="form-group"><label>Contato 1:</label><input type="text" id="edit-contato1" value="${currentClientData.contato1 || ''}"></div>
+                    <div class="form-group"><label>Contato 2:</label><input type="text" id="edit-contato2" value="${currentClientData.contato2 || ''}"></div>
+                    <h3>Endereço</h3>
+                    <div class="form-group"><label>Rua:</label><input type="text" id="edit-rua" value="${currentClientData.endereço?.rua || ''}"></div>
+                    <div class="form-group"><label>Bairro:</label><input type="text" id="edit-bairro" value="${currentClientData.endereço?.bairro || ''}"></div>
+                    <div class="form-group"><label>Cidade:</label><input type="text" id="edit-cidade" value="${currentClientData.endereço?.cidade || ''}"></div>
+                    <div class="form-group"><label>Estado:</label><input type="text" id="edit-estado" value="${currentClientData.endereço?.estado || ''}"></div>
+                    <h3>Coordenadas</h3>
+                    <div class="form-group"><label>Latitude:</label><input type="text" id="edit-latitude" value="${currentClientData.coordenadas?.latitude || ''}"></div>
+                    <div class="form-group"><label>Longitude:</label><input type="text" id="edit-longitude" value="${currentClientData.coordenadas?.longitude || ''}"></div>
+                `;
+                detalhesPessoaisDiv.innerHTML = formHTML;
+                editarClienteBtn.style.display = 'none';
+                salvarEdicaoBtn.style.display = 'block';
+                cancelarEdicaoBtn.style.display = 'block';
+                excluirClienteBtn.style.display = 'none';
+
+                salvarEdicaoBtn.onclick = salvarEdicao;
+            } else {
+                detalhesPessoaisDiv.innerHTML = `
+                    <p><strong>Nome:</strong> ${currentClientData.nome}</p>
+                    <p><strong>CPF:</strong> ${currentClientData.cpf}</p>
+                    <p><strong>Data de Nascimento:</strong> ${currentClientData.datadenasc}</p>
+                    <p><strong>Contato 1:</strong> ${currentClientData.contato1 || "Não informado"}</p>
+                    <p><strong>Contato 2:</strong> ${currentClientData.contato2 || "Não informado"}</p>
+                    <p><strong>Endereço:</strong> ${currentClientData.endereço.rua}, ${currentClientData.endereço.bairro}, ${currentClientData.endereço.cidade}, ${currentClientData.endereço.estado}</p>
+                    <p><strong>Coordenadas:</strong> Latitude: ${currentClientData.coordenadas.latitude}, Longitude: ${currentClientData.coordenadas.longitude}</p>
+                `;
+                editarClienteBtn.style.display = 'block';
+                salvarEdicaoBtn.style.display = 'none';
+                cancelarEdicaoBtn.style.display = 'none';
+                excluirClienteBtn.style.display = 'block';
+            }
+        }
+
+        async function salvarEdicao() {
+            if (!selectedClientId) return;
+            const dadosAtualizados = {
+                nome: document.getElementById('edit-nome').value,
+                cpf: document.getElementById('edit-cpf').value,
+                datadenasc: document.getElementById('edit-datadenasc').value,
+                contato1: document.getElementById('edit-contato1').value,
+                contato2: document.getElementById('edit-contato2').value,
+                endereço: {
+                    rua: document.getElementById('edit-rua').value,
+                    bairro: document.getElementById('edit-bairro').value,
+                    cidade: document.getElementById('edit-cidade').value,
+                    estado: document.getElementById('edit-estado').value
+                },
+                coordenadas: {
+                    latitude: document.getElementById('edit-latitude').value,
+                    longitude: document.getElementById('edit-longitude').value
+                }
+            };
+            try {
+                let clienteDocRef;
+                if (currentVendedorId) {
+                    clienteDocRef = doc(db, 'empresas', empresaId, 'vendedores', currentVendedorId, 'todasclientes', selectedClientId);
+                } else {
+                    clienteDocRef = doc(db, 'todasclientes', selectedClientId);
+                }
+                await updateDoc(clienteDocRef, dadosAtualizados);
+                alert("Cliente atualizado com sucesso!");
+                await carregarClientes(empresaId, currentVendedorId);
+                exibirDetalhesCliente(selectedClientId, empresaId, currentVendedorId);
+            } catch (error) {
+                console.error("Erro ao salvar a edição do cliente:", error);
+                alert("Erro ao salvar a edição.");
+            }
+        }
+
+        async function excluirCliente(clienteId, empresaId, vendedorId) {
+            try {
+                let clienteDocRef;
+                if (vendedorId) {
+                    clienteDocRef = doc(db, 'empresas', empresaId, 'vendedores', vendedorId, 'todasclientes', clienteId);
+                } else {
+                    clienteDocRef = doc(db, 'todasclientes', clienteId);
+                }
+                await deleteDoc(clienteDocRef);
+                alert("Cliente excluído com sucesso!");
+                limparDetalhesCliente();
+                await carregarClientes(empresaId, vendedorId);
+            } catch (error) {
+                console.error("Erro ao excluir o cliente:", error);
+                alert("Erro ao excluir o cliente.");
+            }
+        }
+
+        function abrirModal(clienteDados = {}) {
+            document.getElementById('modalTitle').textContent = clienteDados.nome ? 'Editar Cliente' : 'Adicionar Novo Cliente';
+            document.getElementById('clienteId').value = clienteDados.id || '';
+            document.getElementById('nome').value = clienteDados.nome || '';
+            document.getElementById('cpf').value = clienteDados.cpf || '';
+            document.getElementById('datadenasc').value = clienteDados.datadenasc || '';
+            document.getElementById('contato1').value = clienteDados.contato1 || '';
+            document.getElementById('contato2').value = clienteDados.contato2 || '';
+            document.getElementById('rua').value = clienteDados.endereço?.rua || '';
+            document.getElementById('bairro').value = clienteDados.endereço?.bairro || '';
+            document.getElementById('cidade').value = clienteDados.endereço?.cidade || '';
+            document.getElementById('estado').value = clienteDados.endereço?.estado || '';
+            document.getElementById('latitude').value = clienteDados.coordenadas?.latitude || '';
+            document.getElementById('longitude').value = clienteDados.coordenadas?.longitude || '';
+
+            clienteModal.style.display = 'flex';
+        }
+
+        function fecharModal() {
+            clienteModal.style.display = 'none';
+            clienteForm.reset();
+        }
+
+        async function adicionarNovoCliente(dados) {
+            try {
+                const docRef = await addDoc(collection(db, 'todasclientes'), dados);
+                alert("Novo cliente adicionado com sucesso!");
+                await carregarClientes(empresaId, currentVendedorId);
+            } catch (error) {
+                console.error("Erro ao adicionar novo cliente:", error);
+                alert("Erro ao adicionar o cliente.");
+            }
+        }
+
+        function limparDetalhesCliente() {
+            clienteDetalhesPainel.classList.remove('visible');
+            const selectedItem = document.querySelector('.cliente-item.selected');
+            if (selectedItem) {
+                selectedItem.classList.remove('selected');
+            }
+            selectedClientId = null;
+        }
+    </script>
+</body>
+
+</html>

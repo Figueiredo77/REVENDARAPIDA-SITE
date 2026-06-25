@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recuperação de Senha - Revenda Rápida</title>
+    <link rel="stylesheet" href="recuperar.css">
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+
+</head>
+<body>
+    <main>
+        <form id="forgotPasswordForm">
+            <h2>Recupere sua senha</h2> <!-- Adicionando um título para o formulário -->
+            <input type="email" id="forgotEmail" placeholder="Digite seu e-mail" required>
+
+            <button type="submit">Enviar instruções</button>
+            <p id="message" style="color: green;"></p>
+            <p><a href="index.html">Voltar ao login</a></p>
+        </form>
+    </main>
+
+    <script>
+        // Lógica para recuperação de senha
+        document.getElementById('forgotPasswordForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const email = document.getElementById('forgotEmail').value;
+            // Aqui você pode adicionar a lógica para enviar o e-mail de recuperação de senha
+            alert('Instruções de recuperação de senha enviadas para o seu e-mail!');
+            document.getElementById('message').textContent = "Instruções de recuperação de senha enviadas para o seu e-mail!";
+        });
+    </script>
+</body>
+</html>

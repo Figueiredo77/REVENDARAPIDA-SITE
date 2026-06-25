@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Clientes - Revenda Rápida</title>
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@200..1000&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="clientes.css">
+</head>
+<body>
+    <header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Gerenciar Clientes</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Início</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="mapadasclientes.html" id="navMapLink">Mapa Global</a></li>
+                <li><a href="praças.html">Praças</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="dashboard-container">
+        
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="header-row">
+                    <h2><i class="ri-group-line"></i> Clientes</h2>
+                    <button id="btnAdd" class="btn-icon" title="Novo Cliente"><i class="ri-user-add-line"></i></button>
+                </div>
+                
+                <div class="filter-stack">
+                    <div class="search-box">
+                        <i class="ri-search-line"></i>
+                        <input type="text" id="inputBusca" placeholder="Buscar nome, CPF...">
+                        <i class="ri-close-line clear-icon" id="btnLimparBusca" style="display: none;"></i>
+                    </div>
+
+                    <div class="custom-select" id="selVendedores">
+                        <div class="select-trigger">
+                            <span class="val">Todos os Vendedores</span>
+                            <i class="ri-arrow-down-s-line arrow"></i>
+                        </div>
+                        <div class="select-options"></div>
+                    </div>
+
+                    <div class="custom-select" id="selBairros">
+                        <div class="select-trigger disabled">
+                            <span class="val">Todos os Bairros</span>
+                            <i class="ri-arrow-down-s-line arrow"></i>
+                        </div>
+                        <div class="select-options"></div>
+                    </div>
+                </div>
+
+                <div class="list-status">
+                    <span id="txtContador">0 clientes</span>
+                </div>
+            </div>
+
+            <div class="client-list-wrapper">
+                <ul id="listaClientes" class="client-list"></ul>
+                
+                <div id="statusLoading" class="status-msg" style="display: none;">
+                    <div class="spinner"></div>
+                    <p>Carregando...</p>
+                </div>
+                <div id="statusEmpty" class="status-msg" style="display: none;">
+                    <i class="ri-ghost-line"></i>
+                    <p>Nenhum cliente encontrado.</p>
+                </div>
+            </div>
+        </aside>
+
+        <section class="content-panel">
+            <div id="emptyPanel" class="empty-panel">
+                <div class="empty-icon"><i class="ri-layout-masonry-line"></i></div>
+                <h3>Selecione um cliente</h3>
+                <p>Os dados detalhados aparecerão aqui.</p>
+            </div>
+
+            <div id="detailPanel" class="detail-panel" style="display: none;">
+                <div class="detail-header">
+                    <div class="profile-main">
+                        <div class="avatar-large" id="viewAvatar">A</div>
+                        <div class="profile-info">
+                            <h2 id="viewNome">Nome do Cliente</h2>
+                            <div class="tags">
+                                <span class="tag-cpf" id="viewCpf">CPF: ---</span>
+                                <span class="tag-bairro" id="viewTagBairro">Bairro</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="profile-actions">
+                        <button class="btn-action edit" id="btnEditar"><i class="ri-pencil-line"></i> Editar</button>
+                        <button class="btn-action delete" id="btnExcluir"><i class="ri-delete-bin-line"></i></button>
+                        <button class="btn-action close-mobile" id="btnFecharMobile"><i class="ri-close-line"></i></button>
+                    </div>
+                </div>
+
+                <div class="detail-body">
+                    <div id="modeView">
+                        <div class="cards-grid">
+                            <div class="info-card">
+                                <div class="card-head"><i class="ri-contacts-line"></i> Contato</div>
+                                <div class="card-content">
+                                    <div class="data-row"><label>Nascimento</label><span id="viewNasc">--</span></div>
+                                    <div class="data-row"><label>Whatsapp</label><a href="#" id="linkZap1" class="zap-link" target="_blank">--</a></div>
+                                    <div class="data-row"><label>Telefone 2</label><span id="viewTel2">--</span></div>
+                                </div>
+                            </div>
+
+                            <div class="info-card">
+                                <div class="card-head">
+                                    <span><i class="ri-map-pin-line"></i> Localização</span>
+                                    <a href="#" target="_blank" id="btnMap" class="btn-map-sm"><i class="ri-map-2-fill"></i> Abrir Mapa</a>
+                                </div>
+                                <div class="card-content">
+                                    <div class="data-row full"><label>Endereço</label><span id="viewRua">--</span></div>
+                                    <div class="data-row"><label>Bairro</label><span id="viewBairro" class="highlight">--</span></div>
+                                    <div class="data-row"><label>Cidade/UF</label><span id="viewCidade">--</span></div>
+                                    <div class="data-row"><label>Coordenadas</label><span id="viewCoords" class="mono">--</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- NOVA SEÇÃO: PRAÇAS E COBRANÇAS DO CLIENTE -->
+                        <div class="info-card" style="margin-top: 20px;">
+                            <div class="card-head">
+                                <span><i class="ri-store-line"></i> Praças e Cobranças</span>
+                                <span class="badge-count" id="pracasCount">0</span>
+                            </div>
+                            <div class="card-content" id="pracasDoCliente">
+                                <div class="loading-pracas" style="text-align: center; padding: 20px;">
+                                    <div class="spinner-small"></div>
+                                    <p style="margin-top: 10px; color: var(--text-muted);">Buscando praças...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="modeEdit" style="display: none;">
+                        <form id="formEdit" class="form-grid">
+                            <div class="input-block span-2">
+                                <label>Nome Completo</label>
+                                <input type="text" id="editNome" required>
+                            </div>
+                            <div class="input-block"><label>CPF</label><input type="text" id="editCpf"></div>
+                            <div class="input-block"><label>Data Nasc.</label><input type="date" id="editNasc"></div>
+                            <div class="input-block"><label>Contato 1</label><input type="text" id="editTel1"></div>
+                            <div class="input-block"><label>Contato 2</label><input type="text" id="editTel2"></div>
+                            
+                            <div class="divider span-2">Endereço</div>
+                            <div class="input-block span-2"><label>Rua</label><input type="text" id="editRua"></div>
+                            <div class="input-block"><label>Bairro</label><input type="text" id="editBairro"></div>
+                            <div class="input-block"><label>Cidade</label><input type="text" id="editCidade"></div>
+                            <div class="input-block"><label>Estado</label><input type="text" id="editEstado"></div>
+                            <div class="input-block"><label>Latitude</label><input type="text" id="editLat"></div>
+                            <div class="input-block"><label>Longitude</label><input type="text" id="editLng"></div>
+
+                            <div class="form-actions span-2">
+                                <button type="button" class="btn-ghost" id="btnCancelarEdit">Cancelar</button>
+                                <button type="submit" class="btn-solid" id="btnSalvarEdit">Salvar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL NOVO CLIENTE -->
+    <div id="modalNovo" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Novo Cliente</h3>
+                <button class="btn-close-modal"><i class="ri-close-line"></i></button>
+            </div>
+            <form id="formNovo" class="modal-content">
+                <div class="form-grid">
+                    <div class="input-block span-2"><label>Nome*</label><input type="text" id="newNome" required></div>
+                    <div class="input-block"><label>CPF</label><input type="text" id="newCpf"></div>
+                    <div class="input-block"><label>Data Nasc.*</label><input type="date" id="newNasc" required></div>
+                    <div class="input-block"><label>Celular*</label><input type="text" id="newTel1" required></div>
+                    <div class="input-block"><label>Outro</label><input type="text" id="newTel2"></div>
+                    <div class="divider span-2">Endereço</div>
+                    <div class="input-block span-2"><label>Rua</label><input type="text" id="newRua"></div>
+                    <div class="input-block"><label>Bairro</label><input type="text" id="newBairro"></div>
+                    <div class="input-block"><label>Cidade</label><input type="text" id="newCidade"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn-solid full">Cadastrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './firebaseConfig.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import { collection, getDocs, doc, addDoc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore.js";
+
+        // =========================================
+        // STATE GLOBAL
+        // =========================================
+        const state = {
+            empresaId: null,
+            todosClientes: [],
+            bairrosGroups: {},
+            filtroVendedor: "",
+            filtroBairroKey: "",
+            clienteSelecionado: null,
+            vendedores: []
+        };
+
+        // =========================================
+        // ELEMENTOS DOM
+        // =========================================
+        const DOM = {
+            // Sidebar
+            inputBusca: document.getElementById('inputBusca'),
+            selVendedores: document.getElementById('selVendedores'),
+            selBairros: document.getElementById('selBairros'),
+            txtContador: document.getElementById('txtContador'),
+            btnLimparBusca: document.getElementById('btnLimparBusca'),
+            listaClientes: document.getElementById('listaClientes'),
+            statusLoading: document.getElementById('statusLoading'),
+            statusEmpty: document.getElementById('statusEmpty'),
+            
+            // Painéis
+            emptyPanel: document.getElementById('emptyPanel'),
+            detailPanel: document.getElementById('detailPanel'),
+            
+            // View Mode
+            viewAvatar: document.getElementById('viewAvatar'),
+            viewNome: document.getElementById('viewNome'),
+            viewCpf: document.getElementById('viewCpf'),
+            viewTagBairro: document.getElementById('viewTagBairro'),
+            viewNasc: document.getElementById('viewNasc'),
+            viewRua: document.getElementById('viewRua'),
+            viewBairro: document.getElementById('viewBairro'),
+            viewCidade: document.getElementById('viewCidade'),
+            viewCoords: document.getElementById('viewCoords'),
+            linkZap1: document.getElementById('linkZap1'),
+            btnMap: document.getElementById('btnMap'),
+            viewTel2: document.getElementById('viewTel2'),
+            pracasCount: document.getElementById('pracasCount'),
+            pracasDoCliente: document.getElementById('pracasDoCliente'),
+            
+            // Edit Mode
+            modeView: document.getElementById('modeView'),
+            modeEdit: document.getElementById('modeEdit'),
+            formEdit: document.getElementById('formEdit'),
+            btnEditar: document.getElementById('btnEditar'),
+            btnExcluir: document.getElementById('btnExcluir'),
+            btnCancelarEdit: document.getElementById('btnCancelarEdit'),
+            btnFecharMobile: document.getElementById('btnFecharMobile'),
+            
+            // Modal Novo Cliente
+            modalNovo: document.getElementById('modalNovo'),
+            btnAdd: document.getElementById('btnAdd'),
+            btnCloseModal: document.querySelector('.btn-close-modal'),
+            formNovo: document.getElementById('formNovo'),
+            
+            // Selects Customizados
+            selVendedoresTrigger: document.querySelector('#selVendedores .select-trigger'),
+            selVendedoresVal: document.querySelector('#selVendedores .val'),
+            selVendedoresOptions: document.querySelector('#selVendedores .select-options'),
+            
+            selBairrosTrigger: document.querySelector('#selBairros .select-trigger'),
+            selBairrosVal: document.querySelector('#selBairros .val'),
+            selBairrosOptions: document.querySelector('#selBairros .select-options'),
+        };
+
+        // =========================================
+        // FUNÇÕES AUXILIARES
+        // =========================================
+        function formatarData(data) {
+            if (!data) return '--/--/----';
+            if (data.includes('-')) {
+                const [ano, mes, dia] = data.split('-');
+                return `${dia}/${mes}/${ano}`;
+            }
+            return data;
+        }
+
+        function formatarTelefone(tel) {
+            if (!tel) return '--';
+            const numeros = tel.replace(/\D/g, '');
+            if (numeros.length === 11) {
+                return `(${numeros.substr(0,2)}) ${numeros.substr(2,5)}-${numeros.substr(7,4)}`;
+            }
+            if (numeros.length === 10) {
+                return `(${numeros.substr(0,2)}) ${numeros.substr(2,4)}-${numeros.substr(6,4)}`;
+            }
+            return tel;
+        }
+
+        function mostrarToast(mensagem, tipo = 'success') {
+            alert(mensagem);
+        }
+
+        // =========================================
+        // DROPDOWN CUSTOMIZADO
+        // =========================================
+        function setupSelect(containerId, onChange) {
+            const container = document.getElementById(containerId);
+            const trigger = container.querySelector('.select-trigger');
+            const valSpan = trigger.querySelector('.val');
+            const optionsContainer = container.querySelector('.select-options');
+            
+            document.addEventListener('click', (e) => {
+                if (!container.contains(e.target)) {
+                    container.classList.remove('open');
+                }
+            });
+            
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (trigger.classList.contains('disabled')) return;
+                
+                document.querySelectorAll('.custom-select').forEach(s => {
+                    if (s.id !== containerId) s.classList.remove('open');
+                });
+                
+                container.classList.toggle('open');
+            });
+            
+            return {
+                setOptions: (options) => {
+                    optionsContainer.innerHTML = '';
+                    options.forEach(opt => {
+                        const div = document.createElement('div');
+                        div.className = 'select-option';
+                        if (opt.selected) div.classList.add('selected');
+                        div.textContent = opt.label;
+                        div.dataset.value = opt.value;
+                        
+                        div.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            valSpan.textContent = opt.label;
+                            optionsContainer.querySelectorAll('.select-option').forEach(o => o.classList.remove('selected'));
+                            div.classList.add('selected');
+                            container.classList.remove('open');
+                            onChange(opt.value);
+                        });
+                        
+                        optionsContainer.appendChild(div);
+                    });
+                },
+                setDisabled: (disabled) => {
+                    trigger.classList.toggle('disabled', disabled);
+                },
+                reset: (text) => {
+                    valSpan.textContent = text;
+                },
+                getValue: () => {
+                    const selected = optionsContainer.querySelector('.select-option.selected');
+                    return selected ? selected.dataset.value : '';
+                }
+            };
+        }
+
+        // =========================================
+        // INICIALIZAÇÃO
+        // =========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    state.empresaId = user.uid;
+                    await carregarVendedores();
+                    await carregarClientes();
+                    setupEventListeners();
+                } else {
+                    window.location.href = 'index.html';
+                }
+            });
+        });
+
+        // =========================================
+        // CONFIGURAÇÃO DOS EVENT LISTENERS
+        // =========================================
+        function setupEventListeners() {
+            DOM.inputBusca.addEventListener('input', () => {
+                DOM.btnLimparBusca.style.display = DOM.inputBusca.value ? 'block' : 'none';
+                renderizarLista();
+            });
+            
+            DOM.btnLimparBusca.addEventListener('click', () => {
+                DOM.inputBusca.value = '';
+                DOM.btnLimparBusca.style.display = 'none';
+                renderizarLista();
+            });
+            
+            DOM.btnAdd.addEventListener('click', () => {
+                DOM.modalNovo.classList.add('open');
+            });
+            
+            DOM.btnCloseModal.addEventListener('click', () => {
+                DOM.modalNovo.classList.remove('open');
+                DOM.formNovo.reset();
+            });
+            
+            DOM.btnFecharMobile.addEventListener('click', () => {
+                DOM.detailPanel.style.display = 'none';
+                DOM.emptyPanel.style.display = 'flex';
+            });
+            
+            DOM.btnEditar.addEventListener('click', () => toggleEditMode(true));
+            DOM.btnCancelarEdit.addEventListener('click', () => toggleEditMode(false));
+            DOM.btnExcluir.addEventListener('click', excluirCliente);
+            
+            DOM.formEdit.addEventListener('submit', salvarEdicao);
+            DOM.formNovo.addEventListener('submit', criarCliente);
+        }
+
+        // =========================================
+        // CARREGAR VENDEDORES
+        // =========================================
+        async function carregarVendedores() {
+            try {
+                const snap = await getDocs(collection(db, 'empresas', state.empresaId, 'vendedores'));
+                state.vendedores = [];
+                
+                const options = [{ label: 'Todos os Vendedores', value: '', selected: true }];
+                
+                snap.forEach(doc => {
+                    const vendedor = { id: doc.id, ...doc.data() };
+                    state.vendedores.push(vendedor);
+                    options.push({ label: vendedor.nome || 'Sem Nome', value: doc.id });
+                });
+                
+                const selVendedores = setupSelect('selVendedores', (val) => {
+                    state.filtroVendedor = val;
+                    carregarClientes();
+                });
+                
+                selVendedores.setOptions(options);
+                
+            } catch (error) {
+                console.error('Erro ao carregar vendedores:', error);
+            }
+        }
+
+        // =========================================
+        // CARREGAR CLIENTES
+        // =========================================
+        async function carregarClientes() {
+            DOM.statusLoading.style.display = 'flex';
+            DOM.listaClientes.innerHTML = '';
+            
+            try {
+                let q;
+                if (state.filtroVendedor) {
+                    q = collection(db, 'empresas', state.empresaId, 'vendedores', state.filtroVendedor, 'todasclientes');
+                } else {
+                    q = query(collection(db, 'todasclientes'), where("empresaId", "==", state.empresaId));
+                }
+                
+                const snap = await getDocs(q);
+                state.todosClientes = [];
+                
+                snap.forEach(doc => {
+                    state.todosClientes.push({ id: doc.id, ...doc.data() });
+                });
+                
+                state.todosClientes.sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+                
+                processarBairros();
+                renderizarLista();
+                
+            } catch (error) {
+                console.error('Erro ao carregar clientes:', error);
+                DOM.listaClientes.innerHTML = '<div class="status-msg"><i class="ri-error-warning-line"></i><p>Erro ao carregar dados</p></div>';
+            } finally {
+                DOM.statusLoading.style.display = 'none';
+            }
+        }
+
+        // =========================================
+        // ALGORITMOS DE SIMILARIDADE
+        // =========================================
+        function levenshtein(a, b) {
+            if (a.length === 0) return b.length;
+            if (b.length === 0) return a.length;
+            
+            const matrix = [];
+            for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+            for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+            
+            for (let i = 1; i <= b.length; i++) {
+                for (let j = 1; j <= a.length; j++) {
+                    if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                        matrix[i][j] = matrix[i - 1][j - 1];
+                    } else {
+                        matrix[i][j] = Math.min(
+                            matrix[i - 1][j - 1] + 1,
+                            matrix[i][j - 1] + 1,
+                            matrix[i - 1][j] + 1
+                        );
+                    }
+                }
+            }
+            return matrix[b.length][a.length];
+        }
+
+        function getSimilaridade(s1, s2) {
+            const longer = s1.length > s2.length ? s1 : s2;
+            if (longer.length === 0) return 1.0;
+            return (longer.length - levenshtein(s1, s2)) / longer.length;
+        }
+
+        function normalizarTexto(texto) {
+            if (!texto) return '';
+            return texto.normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toUpperCase()
+                .trim();
+        }
+
+        function formatarTitulo(texto) {
+            if (!texto) return '';
+            return texto.toLowerCase()
+                .replace(/(^\w|\s\w)/g, m => m.toUpperCase());
+        }
+
+        function processarBairros() {
+            state.bairrosGroups = {};
+            
+            state.todosClientes.forEach(cliente => {
+                const bairro = cliente.endereço?.bairro;
+                if (!bairro) return;
+                
+                const bairroNorm = normalizarTexto(bairro);
+                
+                let grupoEncontrado = null;
+                for (const key in state.bairrosGroups) {
+                    if (getSimilaridade(bairroNorm, key) > 0.85) {
+                        grupoEncontrado = key;
+                        break;
+                    }
+                }
+                
+                if (!grupoEncontrado) {
+                    grupoEncontrado = bairroNorm;
+                    state.bairrosGroups[grupoEncontrado] = {
+                        label: formatarTitulo(bairro),
+                        variacoes: new Set()
+                    };
+                }
+                
+                state.bairrosGroups[grupoEncontrado].variacoes.add(bairro);
+            });
+            
+            const options = [{ label: 'Todos os Bairros', value: '', selected: true }];
+            const keys = Object.keys(state.bairrosGroups).sort();
+            
+            keys.forEach(key => {
+                options.push({
+                    label: state.bairrosGroups[key].label,
+                    value: key
+                });
+            });
+            
+            const selBairros = setupSelect('selBairros', (val) => {
+                state.filtroBairroKey = val;
+                renderizarLista();
+            });
+            
+            selBairros.setOptions(options);
+            selBairros.setDisabled(keys.length === 0);
+        }
+
+        // =========================================
+        // RENDERIZAR LISTA DE CLIENTES
+        // =========================================
+        function renderizarLista() {
+            const termo = DOM.inputBusca.value.toLowerCase();
+            DOM.listaClientes.innerHTML = '';
+            
+            const filtrados = state.todosClientes.filter(cliente => {
+                const matchTexto = (cliente.nome || '').toLowerCase().includes(termo) ||
+                                  (cliente.cpf || '').includes(termo);
+                
+                let matchBairro = true;
+                if (state.filtroBairroKey && state.bairrosGroups[state.filtroBairroKey]) {
+                    const bairroCliente = cliente.endereço?.bairro;
+                    matchBairro = bairroCliente && 
+                        state.bairrosGroups[state.filtroBairroKey].variacoes.has(bairroCliente);
+                }
+                
+                return matchTexto && matchBairro;
+            });
+            
+            DOM.txtContador.textContent = `${filtrados.length} cliente${filtrados.length !== 1 ? 's' : ''}`;
+            
+            if (filtrados.length === 0) {
+                DOM.statusEmpty.style.display = 'flex';
+                return;
+            }
+            
+            DOM.statusEmpty.style.display = 'none';
+            
+            filtrados.forEach(cliente => {
+                const item = document.createElement('li');
+                item.className = 'client-item';
+                if (state.clienteSelecionado?.id === cliente.id) {
+                    item.classList.add('active');
+                }
+                
+                const iniciais = cliente.nome ? cliente.nome.substring(0, 2).toUpperCase() : '??';
+                const bairro = cliente.endereço?.bairro || 'Sem bairro';
+                const contato = formatarTelefone(cliente.contato1);
+                
+                item.innerHTML = `
+                    <div class="ci-avatar">${iniciais}</div>
+                    <div class="ci-info">
+                        <strong>${cliente.nome || 'Sem nome'}</strong>
+                        <span><i class="ri-map-pin-line"></i> ${bairro}</span>
+                        <span><i class="ri-phone-line"></i> ${contato}</span>
+                    </div>
+                `;
+                
+                item.addEventListener('click', () => selecionarCliente(cliente, item));
+                DOM.listaClientes.appendChild(item);
+            });
+        }
+
+        // =========================================
+        // BUSCAR PRAÇAS DO CLIENTE
+        // =========================================
+        async function buscarPracasDoCliente(clienteId) {
+            if (!clienteId) return;
+            
+            try {
+                DOM.pracasDoCliente.innerHTML = `
+                    <div class="loading-pracas" style="text-align: center; padding: 20px;">
+                        <div class="spinner-small"></div>
+                        <p style="margin-top: 10px; color: var(--text-muted);">Buscando praças...</p>
+                    </div>
+                `;
+                
+                const resultados = {
+                    praças: [],
+                    cobranças: [],
+                    historico: []
+                };
+                
+                for (const vendedor of state.vendedores) {
+                    const vendedorId = vendedor.id;
+                    
+                    // Buscar em praçadasemana
+                    try {
+                        const pracasRef = collection(db, 'empresas', state.empresaId, 'vendedores', vendedorId, 'praçadasemana');
+                        const pracasSnap = await getDocs(pracasRef);
+                        
+                        for (const pracaDoc of pracasSnap.docs) {
+                            const pracaData = pracaDoc.data();
+                            
+                            const clientesRef = collection(db, 'empresas', state.empresaId, 'vendedores', vendedorId, 'praçadasemana', pracaDoc.id, 'clientes');
+                            const clienteSnap = await getDocs(clientesRef);
+                            
+                            for (const clienteDoc of clienteSnap.docs) {
+                                if (clienteDoc.id === clienteId) {
+                                    const clienteData = clienteDoc.data();
+                                    
+                                    const kitsRef = collection(db, 'empresas', state.empresaId, 'vendedores', vendedorId, 'praçadasemana', pracaDoc.id, 'clientes', clienteId, 'kits');
+                                    const kitsSnap = await getDocs(kitsRef);
+                                    
+                                    const kits = [];
+                                    kitsSnap.forEach(kitDoc => {
+                                        kits.push({ id: kitDoc.id, ...kitDoc.data() });
+                                    });
+                                    
+                                    resultados.praças.push({
+                                        id: pracaDoc.id,
+                                        cidade: pracaData.cidade,
+                                        vendedor: vendedor.nome || 'Vendedor',
+                                        vendedorId: vendedorId,
+                                        dataInicio: pracaData.dataInicio,
+                                        dataAcerto: pracaData.dataAcerto,
+                                        cliente: clienteData,
+                                        kits: kits
+                                    });
+                                    
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.log(`Sem praças no vendedor ${vendedorId}`);
+                    }
+                    
+                    // Buscar em cobrançadasemana
+                    try {
+                        const cobrancasRef = collection(db, 'empresas', state.empresaId, 'vendedores', vendedorId, 'cobrançadasemana');
+                        const cobrancasSnap = await getDocs(cobrancasRef);
+                        
+                        for (const cobrancaDoc of cobrancasSnap.docs) {
+                            const cobrancaData = cobrancaDoc.data();
+                            
+                            const clientesRef = collection(db, 'empresas', state.empresaId, 'vendedores', vendedorId, 'cobrançadasemana', cobrancaDoc.id, 'clientes');
+                            const clienteSnap = await getDocs(clientesRef);
+                            
+                            for (const clienteDoc of clienteSnap.docs) {
+                                if (clienteDoc.id === clienteId) {
+                                    const clienteData = clienteDoc.data();
+                                    
+                                    const kitsRef = collection(db, 'empresas', state.empresaId, 'vendedores', vendedorId, 'cobrançadasemana', cobrancaDoc.id, 'clientes', clienteId, 'kits');
+                                    const kitsSnap = await getDocs(kitsRef);
+                                    
+                                    const kits = [];
+                                    kitsSnap.forEach(kitDoc => {
+                                        kits.push({ id: kitDoc.id, ...kitDoc.data() });
+                                    });
+                                    
+                                    resultados.cobranças.push({
+                                        id: cobrancaDoc.id,
+                                        cidade: cobrancaData.cidade,
+                                        vendedor: vendedor.nome || 'Vendedor',
+                                        vendedorId: vendedorId,
+                                        dataInicio: cobrancaData.dataInicio,
+                                        dataAcerto: cobrancaData.dataAcerto,
+                                        cliente: clienteData,
+                                        kits: kits
+                                    });
+                                    
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.log(`Sem cobranças no vendedor ${vendedorId}`);
+                    }
+                    
+                    // Buscar em historico
+                    try {
+                        const historicoRef = collection(db, 'empresas', state.empresaId, 'vendedores', vendedorId, 'historico');
+                        const historicoSnap = await getDocs(historicoRef);
+                        
+                        for (const historicoDoc of historicoSnap.docs) {
+                            const historicoData = historicoDoc.data();
+                            
+                            const clientesRef = collection(db, 'empresas', state.empresaId, 'vendedores', vendedorId, 'historico', historicoDoc.id, 'clientes');
+                            const clienteSnap = await getDocs(clientesRef);
+                            
+                            for (const clienteDoc of clienteSnap.docs) {
+                                if (clienteDoc.id === clienteId) {
+                                    const clienteData = clienteDoc.data();
+                                    
+                                    const kitsRef = collection(db, 'empresas', state.empresaId, 'vendedores', vendedorId, 'historico', historicoDoc.id, 'clientes', clienteId, 'kits');
+                                    const kitsSnap = await getDocs(kitsRef);
+                                    
+                                    const kits = [];
+                                    kitsSnap.forEach(kitDoc => {
+                                        kits.push({ id: kitDoc.id, ...kitDoc.data() });
+                                    });
+                                    
+                                    resultados.historico.push({
+                                        id: historicoDoc.id,
+                                        cidade: historicoData.cidade,
+                                        vendedor: vendedor.nome || 'Vendedor',
+                                        vendedorId: vendedorId,
+                                        dataInicio: historicoData.dataInicio,
+                                        dataAcerto: historicoData.dataAcerto,
+                                        dataFinalizacao: historicoData.dataFinalizacao,
+                                        cliente: clienteData,
+                                        kits: kits
+                                    });
+                                    
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.log(`Sem histórico no vendedor ${vendedorId}`);
+                    }
+                }
+                
+                const total = resultados.praças.length + resultados.cobranças.length + resultados.historico.length;
+                DOM.pracasCount.textContent = total;
+                
+                if (total === 0) {
+                    DOM.pracasDoCliente.innerHTML = `
+                        <div class="empty-pracas">
+                            <i class="ri-folder-search-line"></i>
+                            <p>Cliente não encontrado em nenhuma praça</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let html = '';
+                
+                resultados.praças.forEach(p => {
+                    html += renderPracaItem(p, 'praca');
+                });
+                
+                resultados.cobranças.forEach(c => {
+                    html += renderPracaItem(c, 'cobranca');
+                });
+                
+                resultados.historico.forEach(h => {
+                    html += renderPracaItem(h, 'historico');
+                });
+                
+                DOM.pracasDoCliente.innerHTML = html;
+                
+            } catch (error) {
+                console.error('Erro ao buscar praças do cliente:', error);
+                DOM.pracasDoCliente.innerHTML = `
+                    <div class="empty-pracas" style="color: var(--danger);">
+                        <i class="ri-error-warning-line"></i>
+                        <p>Erro ao buscar praças</p>
+                    </div>
+                `;
+            }
+        }
+
+        // =========================================
+        // RENDERIZAR ITEM DE PRAÇA
+        // =========================================
+        function renderPracaItem(item, tipo) {
+            const tipoLabel = tipo === 'praca' ? 'Praça da Semana' : 
+                              tipo === 'cobranca' ? 'Cobrança' : 'Histórico';
+            
+            const badgeClass = tipo === 'praca' ? 'praca' : 
+                               tipo === 'cobranca' ? 'cobranca' : 'historico';
+            
+            const dataInicio = formatarData(item.dataInicio);
+            const dataAcerto = formatarData(item.dataAcerto);
+            
+            const kitsCount = item.kits?.length || 0;
+            
+            return `
+                <div class="praca-item">
+                    <div class="praca-info">
+                        <div class="praca-titulo">
+                            <i class="${tipo === 'praca' ? 'ri-map-pin-line' : tipo === 'cobranca' ? 'ri-file-warning-line' : 'ri-history-line'}"></i>
+                            <span>${item.cidade || 'Cidade não informada'}</span>
+                            <span class="praca-badge ${badgeClass}">${tipoLabel}</span>
+                        </div>
+                        
+                        <div class="praca-metadata">
+                            <span><i class="ri-user-line"></i> ${item.vendedor}</span>
+                            <span><i class="ri-calendar-line"></i> Início: ${dataInicio}</span>
+                            <span><i class="ri-calendar-check-line"></i> Acerto: ${dataAcerto}</span>
+                            <span><i class="ri-package-line"></i> ${kitsCount} kit(s)</span>
+                        </div>
+                    </div>
+                    
+                    <div class="praca-acoes">
+                        <a href="praçadetalhes.html?id=${item.id}&vendedorId=${item.vendedorId}&collection=${tipo === 'praca' ? 'praçadasemana' : tipo === 'cobranca' ? 'cobrançadasemana' : 'historico'}" 
+                           class="btn-praca" target="_blank">
+                            <i class="ri-eye-line"></i> Ver Praça
+                        </a>
+                        <a href="kitdetalhes.html?clienteId=${item.cliente?.id || state.clienteSelecionado.id}&pracaId=${item.id}&vendedorId=${item.vendedorId}&tipo=${tipo}" 
+                           class="btn-praca ver-kits" target="_blank"
+                           onclick="alert('Página de detalhes do kit em desenvolvimento'); return false;">
+                            <i class="ri-shopping-bag-line"></i> ${kitsCount > 0 ? kitsCount : 'Ver'} Kits
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================
+        // SELECIONAR CLIENTE
+        // =========================================
+        function selecionarCliente(cliente, elemento) {
+            state.clienteSelecionado = cliente;
+            
+            document.querySelectorAll('.client-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            elemento.classList.add('active');
+            
+            DOM.emptyPanel.style.display = 'none';
+            DOM.detailPanel.style.display = 'flex';
+            
+            toggleEditMode(false);
+            
+            DOM.viewAvatar.textContent = cliente.nome ? cliente.nome.charAt(0).toUpperCase() : '?';
+            DOM.viewNome.textContent = cliente.nome || 'Nome não informado';
+            DOM.viewCpf.textContent = cliente.cpf ? `CPF: ${cliente.cpf}` : 'Sem CPF';
+            DOM.viewTagBairro.textContent = cliente.endereço?.bairro || 'Sem bairro';
+            
+            DOM.viewNasc.textContent = formatarData(cliente.datadenasc);
+            DOM.viewTel2.textContent = formatarTelefone(cliente.contato2);
+            
+            if (cliente.contato1) {
+                const numero = cliente.contato1.replace(/\D/g, '');
+                DOM.linkZap1.textContent = formatarTelefone(cliente.contato1);
+                DOM.linkZap1.href = `https://wa.me/55${numero}`;
+                DOM.linkZap1.style.opacity = '1';
+            } else {
+                DOM.linkZap1.textContent = '--';
+                DOM.linkZap1.href = '#';
+                DOM.linkZap1.style.opacity = '0.5';
+            }
+            
+            DOM.viewRua.textContent = cliente.endereço?.rua || 'Rua não informada';
+            DOM.viewBairro.textContent = cliente.endereço?.bairro || 'Bairro não informado';
+            DOM.viewCidade.textContent = cliente.endereço?.cidade || 'Cidade não informada';
+            
+            const lat = cliente.coordenadas?.latitude;
+            const lng = cliente.coordenadas?.longitude;
+            
+            if (lat && lng) {
+                DOM.viewCoords.textContent = `${lat}, ${lng}`;
+                DOM.btnMap.href = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+                DOM.btnMap.classList.remove('disabled');
+            } else {
+                DOM.viewCoords.textContent = 'Sem coordenadas';
+                DOM.btnMap.href = '#';
+                DOM.btnMap.classList.add('disabled');
+            }
+            
+            preencherFormEdicao(cliente);
+            
+            buscarPracasDoCliente(cliente.id);
+        }
+
+        // =========================================
+        // PREENCHER FORMULÁRIO DE EDIÇÃO
+        // =========================================
+        function preencherFormEdicao(cliente) {
+            document.getElementById('editNome').value = cliente.nome || '';
+            document.getElementById('editCpf').value = cliente.cpf || '';
+            document.getElementById('editNasc').value = cliente.datadenasc || '';
+            document.getElementById('editTel1').value = cliente.contato1 || '';
+            document.getElementById('editTel2').value = cliente.contato2 || '';
+            document.getElementById('editRua').value = cliente.endereço?.rua || '';
+            document.getElementById('editBairro').value = cliente.endereço?.bairro || '';
+            document.getElementById('editCidade').value = cliente.endereço?.cidade || '';
+            document.getElementById('editEstado').value = cliente.endereço?.estado || '';
+            document.getElementById('editLat').value = cliente.coordenadas?.latitude || '';
+            document.getElementById('editLng').value = cliente.coordenadas?.longitude || '';
+        }
+
+        // =========================================
+        // TOGGLE MODO EDIÇÃO
+        // =========================================
+        function toggleEditMode(show) {
+            DOM.modeView.style.display = show ? 'none' : 'block';
+            DOM.modeEdit.style.display = show ? 'block' : 'none';
+        }
+
+        // =========================================
+        // SALVAR EDIÇÃO
+        // =========================================
+        async function salvarEdicao(e) {
+            e.preventDefault();
+            
+            if (!state.clienteSelecionado) return;
+            
+            const dados = {
+                nome: document.getElementById('editNome').value.trim(),
+                cpf: document.getElementById('editCpf').value.trim(),
+                datadenasc: document.getElementById('editNasc').value,
+                contato1: document.getElementById('editTel1').value.trim(),
+                contato2: document.getElementById('editTel2').value.trim(),
+                endereço: {
+                    rua: document.getElementById('editRua').value.trim(),
+                    bairro: document.getElementById('editBairro').value.trim(),
+                    cidade: document.getElementById('editCidade').value.trim(),
+                    estado: document.getElementById('editEstado').value.trim()
+                },
+                coordenadas: {
+                    latitude: document.getElementById('editLat').value.trim(),
+                    longitude: document.getElementById('editLng').value.trim()
+                }
+            };
+            
+            try {
+                let ref;
+                if (state.filtroVendedor) {
+                    ref = doc(db, 'empresas', state.empresaId, 'vendedores', state.filtroVendedor, 'todasclientes', state.clienteSelecionado.id);
+                } else {
+                    ref = doc(db, 'todasclientes', state.clienteSelecionado.id);
+                }
+                
+                await updateDoc(ref, dados);
+                
+                Object.assign(state.clienteSelecionado, dados);
+                
+                toggleEditMode(false);
+                mostrarToast('Cliente atualizado com sucesso!');
+                
+                carregarClientes();
+                
+            } catch (error) {
+                console.error('Erro ao salvar:', error);
+                mostrarToast('Erro ao salvar alterações', 'error');
+            }
+        }
+
+        // =========================================
+        // CRIAR NOVO CLIENTE
+        // =========================================
+        async function criarCliente(e) {
+            e.preventDefault();
+            
+            const dados = {
+                empresaId: state.empresaId,
+                nome: document.getElementById('newNome').value.trim(),
+                cpf: document.getElementById('newCpf').value.trim(),
+                datadenasc: document.getElementById('newNasc').value,
+                contato1: document.getElementById('newTel1').value.trim(),
+                contato2: document.getElementById('newTel2').value.trim(),
+                endereço: {
+                    rua: document.getElementById('newRua').value.trim(),
+                    bairro: document.getElementById('newBairro').value.trim(),
+                    cidade: document.getElementById('newCidade').value.trim()
+                }
+            };
+            
+            if (!dados.nome || !dados.contato1) {
+                mostrarToast('Nome e Celular são obrigatórios', 'error');
+                return;
+            }
+            
+            try {
+                await addDoc(collection(db, 'todasclientes'), dados);
+                
+                DOM.modalNovo.classList.remove('open');
+                DOM.formNovo.reset();
+                
+                mostrarToast('Cliente cadastrado com sucesso!');
+                carregarClientes();
+                
+            } catch (error) {
+                console.error('Erro ao cadastrar:', error);
+                mostrarToast('Erro ao cadastrar cliente', 'error');
+            }
+        }
+
+        // =========================================
+        // EXCLUIR CLIENTE
+        // =========================================
+        async function excluirCliente() {
+            if (!state.clienteSelecionado) return;
+            
+            if (!confirm(`Tem certeza que deseja excluir ${state.clienteSelecionado.nome}?`)) return;
+            
+            try {
+                let ref;
+                if (state.filtroVendedor) {
+                    ref = doc(db, 'empresas', state.empresaId, 'vendedores', state.filtroVendedor, 'todasclientes', state.clienteSelecionado.id);
+                } else {
+                    ref = doc(db, 'todasclientes', state.clienteSelecionado.id);
+                }
+                
+                await deleteDoc(ref);
+                
+                state.todosClientes = state.todosClientes.filter(c => c.id !== state.clienteSelecionado.id);
+                
+                DOM.detailPanel.style.display = 'none';
+                DOM.emptyPanel.style.display = 'flex';
+                
+                mostrarToast('Cliente excluído com sucesso!');
+                
+                renderizarLista();
+                
+            } catch (error) {
+                console.error('Erro ao excluir:', error);
+                mostrarToast('Erro ao excluir cliente', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

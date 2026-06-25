@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa da Praça - Revenda Rápida</title>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="mapadasclientes.css">
+    
+    <!-- Fontes -->
+    <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@100..1000&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icones -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css">
+    
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+</head>
+<body>
+    
+    <!-- Loader Overlay -->
+    <div id="loader" class="loader-overlay">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <p>Carregando clientes...</p>
+            <small>Buscando localizações GPS</small>
+        </div>
+    </div>
+
+    <!-- Header -->
+<header>
+        <a href="/dashboard.html" class="logo">
+            <img src="/rr.png" alt="Revenda Rápida" class="logo-img">
+        </a>
+        <h1>Gerenciar Praças</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Inicio</a></li>
+                <li><a href="praças.html">Praças de distribuição</a></li>
+                <li><a href="produtos.html">Produtos</a></li>
+                <li><a href="vendedores.html">Vendedores</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Container Principal -->
+    <main class="dashboard-container">
+        
+        <!-- Sidebar -->
+        <aside class="route-sidebar">
+            <div class="sidebar-header">
+                <h2>
+                    <i class="ri-map-pin-user-fill"></i> 
+                    Clientes na Praça
+                </h2>
+                <span id="contadorClientes" class="badge">0</span>
+            </div>
+
+            <!-- Barra de Pesquisa -->
+            <div class="search-wrapper">
+                <div class="search-input-group">
+                    <i class="ri-search-line"></i>
+                    <input 
+                        type="text" 
+                        id="searchClientes" 
+                        placeholder="Buscar cliente por nome, CPF ou endereço..."
+                        autocomplete="off"
+                    >
+                </div>
+            </div>
+            
+            <!-- Lista de Clientes -->
+            <div id="routeList" class="route-timeline">
+                <div class="empty-state">
+                    <i class="ri-loader-4-line ri-spin"></i>
+                    <p>Carregando lista de clientes...</p>
+                </div>
+            </div>
+
+            <!-- Rodapé da Sidebar -->
+            <div class="sidebar-footer">
+                <button id="btnMinhaLocalizacao" class="btn-primary">
+                    <i class="ri-crosshair-2-line"></i> 
+                    Minha Localização
+                </button>
+            </div>
+        </aside>
+
+        <!-- Mapa -->
+        <section class="map-wrapper">
+            <div id="map"></div>
+        </section>
+
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script type="module" src="mapadasclientes.js"></script>
+</body>
+</html>

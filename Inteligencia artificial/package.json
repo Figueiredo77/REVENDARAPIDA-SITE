@@ -1,0 +1,14 @@
+{
+    "name": "revenda-rapida",
+    "version": "1.0.0",
+    "description": "Aplicação web para Revenda Rápida",
+    "main": "index.js",
+    "scripts": {
+        "start": "live-server"
+    },
+    "author": "",
+    "license": "ISC",
+    "dependencies": {
+        "firebase": "^10.14.1"
+    }
+}
